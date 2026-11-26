@@ -1,20 +1,28 @@
-# lom 联盟 · 生产环境
-# 镜像由 CI 构建并推送到 GHCR，服务器拉取运行
-
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: lom-mysql
+  postgres:
+    image: postgres:17-alpine
+    container_name: lom-postgres
     restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME:-lom}
+    env_file:
+      - .ops-secrets/postgres.env
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+    mem_limit: 384m
+    shm_size: 64m
     volumes:
-      - ./mysql_data:/var/lib/mysql
+      - ./postgres_data:/var/lib/postgresql/data
     networks:
-      - common-net
+      - database
     healthcheck:
-      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,15 +35,18 @@ services:
       - ./upload:/app/lomserver/upload
     env_file:
       - .env
-      - .ops-secrets/runtime.env
+      - .ops-secrets/runtime-postgres.env
     environment:
       NODE_ENV: production
     networks:
       - common-net
+      - database
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
 
 networks:
   common-net:
     external: true
+  database:
+    internal: true

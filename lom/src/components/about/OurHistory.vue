@@ -145,11 +145,13 @@
 </template>
 
 <script setup>
+import { useRouter } from "vue-router";
+const anniversaryRouter = useRouter();
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Gift } from '@vicons/ionicons5'
 
 const goToAnniversary = () => {
-  window.open('https://anniversary.bzlom.cn/', '_blank')
+  anniversaryRouter.push({ name: 'Anniversary' })
 }
 
 const windowWidth = ref(window.innerWidth)

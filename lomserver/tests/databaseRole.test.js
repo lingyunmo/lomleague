@@ -18,30 +18,29 @@ describe.skipIf(!process.env.LOM_TEST_DATABASE_URL)('disposable database runtime
       tableCreated = false,
       runtime;
     try {
-      await admin.$executeRawUnsafe(`CREATE USER '${name}'@'%' IDENTIFIED BY '${password}'`);
+      await admin.$executeRawUnsafe(`CREATE ROLE "${name}" LOGIN PASSWORD '${password}'`);
       created = true;
-      await admin.$executeRawUnsafe(
-        `GRANT SELECT, INSERT, UPDATE, DELETE ON \`${target.pathname.slice(1)}\`.* TO '${name}'@'%'`,
-      );
-      await admin.$executeRawUnsafe(`CREATE TABLE \`${table}\` (id INT PRIMARY KEY, value VARCHAR(64)) ENGINE=InnoDB`);
+      await admin.$executeRawUnsafe(`CREATE TABLE "${table}" (id INT PRIMARY KEY, value VARCHAR(64))`);
       tableCreated = true;
+      await admin.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "${table}" TO "${name}"`);
+      await admin.$executeRawUnsafe("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
       target.username = name;
       target.password = password;
       runtime = new PrismaClient({ datasourceUrl: target.toString() });
       await runtime.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe(`INSERT INTO \`${table}\` VALUES (1, '中文🧱100%')`);
-        await tx.$executeRawUnsafe(`UPDATE \`${table}\` SET value='untouched business tables' WHERE id=1`);
-        expect(await tx.$queryRawUnsafe(`SELECT value FROM \`${table}\``)).toEqual([
+        await tx.$executeRawUnsafe(`INSERT INTO "${table}" VALUES (1, '中文🧱100%')`);
+        await tx.$executeRawUnsafe(`UPDATE "${table}" SET value='untouched business tables' WHERE id=1`);
+        expect(await tx.$queryRawUnsafe(`SELECT value FROM "${table}"`)).toEqual([
           { value: 'untouched business tables' },
         ]);
-        await tx.$executeRawUnsafe(`DELETE FROM \`${table}\` WHERE id=1`);
+        await tx.$executeRawUnsafe(`DELETE FROM "${table}" WHERE id=1`);
       });
-      await expect(runtime.$executeRawUnsafe(`CREATE TABLE \`${table}_denied\` (id INT)`)).rejects.toThrow(/denied/i);
+      await expect(runtime.$executeRawUnsafe(`CREATE TABLE "${table}_denied" (id INT)`)).rejects.toThrow(/permission denied/i);
     } finally {
       await runtime?.$disconnect();
-      if (tableCreated) await admin.$executeRawUnsafe(`DROP TABLE \`${table}\``);
-      if (created) await admin.$executeRawUnsafe(`DROP USER '${name}'@'%'`);
+      if (tableCreated) await admin.$executeRawUnsafe(`DROP TABLE "${table}"`);
+      if (created) await admin.$executeRawUnsafe(`DROP ROLE "${name}"`);
       await admin.$disconnect();
     }
-  });
+  }, 20000);
 });

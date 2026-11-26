@@ -136,7 +136,7 @@ const themeVars = useThemeVars();
 const navFrame = computed(() => authStore.achFrame);
 
 const goToAnniversary = () => {
-  window.open('https://anniversary.bzlom.cn/', '_blank');
+  router.push({ name: 'Anniversary' });
 };
 
 const renderIcon = (icon) => () => h(NIcon, { color: themeVars.value.primaryColor }, () => h(icon));

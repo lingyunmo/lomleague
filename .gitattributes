@@ -1,4 +1,6 @@
 *.sh text eol=lf
 *.service text eol=lf
 *.timer text eol=lf
-lomserver/prisma/migrations/20261005000000_widen_avatar_url/migration.sql text eol=lf
+lomserver/prisma/migrations/**/migration.sql text eol=lf
+lomserver/prisma/mysql-archive/**/migration.sql text eol=lf
+*.py text eol=lf

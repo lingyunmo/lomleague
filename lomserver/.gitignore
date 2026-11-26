@@ -5,3 +5,4 @@ logs/
 *.log
 *.sql
 !prisma/migrations/**/migration.sql
+!prisma/mysql-archive/**/migration.sql

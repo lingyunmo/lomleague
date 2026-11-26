@@ -5,8 +5,8 @@ class ForumDAO {
         const skip = (page - 1) * pageSize;
         const where = keyword ? {
             OR: [
-                { title: { contains: keyword } },
-                { content: { contains: keyword } },
+                { title: { contains: keyword, mode: 'insensitive' } },
+                { content: { contains: keyword, mode: 'insensitive' } },
             ],
         } : {};
         const [posts, total] = await Promise.all([

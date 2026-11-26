@@ -42,6 +42,8 @@
 </template>
 
 <script setup>
+import { useRouter } from "vue-router";
+const anniversaryRouter = useRouter();
 import { Trophy } from '@vicons/ionicons5'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
@@ -90,7 +92,7 @@ const stats = ref([
 
 // 打开竞赛页面
 const openAnniversary = () => {
-  window.open('https://anniversary.bzlom.cn/', '_blank')
+  anniversaryRouter.push({ name: 'Anniversary' })
 }
 </script>
 

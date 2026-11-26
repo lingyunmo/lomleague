@@ -3,29 +3,30 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id                Int          @id @default(autoincrement())
-  username          String       @unique
+  id                Int       @id @default(autoincrement())
+  username          String    @unique @db.Citext
   password          String
-  avatar            String       @default("/default-avatar.png") @db.VarChar(2048)
+  avatar            String    @default("/default-avatar.png") @db.VarChar(2048)
   last_login_region Json?
-  email             String       @unique
-  gold_coins        Int          @default(0)
-  is_admin          Boolean      @default(false)
+  email             String    @unique @db.Citext
+  gold_coins        Int       @default(0)
+  is_admin          Boolean   @default(false)
   last_checkin_date DateTime?
-  checkin_streak    Int          @default(0)
-  created_at        DateTime     @default(now())
-  updated_at        DateTime     @updatedAt
+  checkin_streak    Int       @default(0)
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
 
   forumPosts    ForumPost[]
   forumReplies  ForumReply[]
   Article       Article[]
   likes         Like[]
   notifications Notification[]
+  anniversary   AnniversaryParticipant?
 
   @@index([username])
   @@index([email])
@@ -48,30 +49,30 @@ model ForumPost {
 }
 
 model ForumReply {
-  id          Int        @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   postId      Int
   userId      Int
-  content     String     @db.Text
+  content     String    @db.Text
   attachments Json?
-  region      String?    @default("未知")
-  createdAt   DateTime   @default(now())
-  post        ForumPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  region      String?   @default("未知")
+  createdAt   DateTime  @default(now())
+  post        ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([postId])
   @@index([userId])
 }
 
 model Article {
-  id          Int       @id @default(autoincrement())
-  title       String    @default("未命名文章")
-  content     String    @db.Text
+  id          Int      @id @default(autoincrement())
+  title       String   @default("未命名文章")
+  content     String   @db.Text
   attachments Json?
-  region      String?   @default("未知")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  region      String?  @default("未知")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   userId      Int?
-  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([createdAt])
@@ -103,4 +104,50 @@ model Notification {
 
   @@index([userId])
   @@index([userId, isRead])
+}
+
+model AnniversaryParticipant {
+  id               Int                @id @default(autoincrement())
+  userId           Int?               @unique
+  username         String             @unique
+  nickname         String?
+  legacyPassword   String?
+  legacyAdmin      Boolean            @default(false)
+  legacyNeedsReset Boolean            @default(false)
+  score            Int                @default(0)
+  enable           Int                @default(0)
+  user             User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  prizes           AnniversaryPrize[]
+}
+
+model AnniversaryAnnouncement {
+  id         Int      @id @default(autoincrement())
+  content    String
+  created_at DateTime @default(now())
+}
+
+model AnniversaryActivity {
+  id          Int     @id @default(autoincrement())
+  name        String
+  image       String  @default("")
+  start_time  String
+  end_time    String
+  description String?
+}
+
+model AnniversaryMilestone {
+  id       Int    @id @default(autoincrement())
+  target   Int
+  rewards  Json
+  position String
+}
+
+model AnniversaryPrize {
+  id            Int                    @id @default(autoincrement())
+  participantId Int
+  score_change  Int
+  created_at    DateTime               @default(now())
+  participant   AnniversaryParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([participantId])
 }

@@ -25,6 +25,13 @@ const routes = [
   { path: '/forum/:id', name: 'Forum', component: () => import('@/components/forums/Forum.vue') },
   { path: '/articles', name: 'Articles', component: () => import('@/components/articles/Articles.vue') },
   { path: '/article/:id', name: 'Article', component: () => import('@/components/articles/Article.vue') },
+  { path: '/anniversary', name: 'Anniversary', component: () => import('@/anniversary/components/Home.vue') },
+  {
+    path: '/anniversary/admin',
+    name: 'AnniversaryAdmin',
+    component: () => import('@/anniversary/components/admin/Admin.vue'),
+    meta: { requiresAuth: true },
+  },
   { path: '/about', name: 'About', component: () => import('@/components/about/OurHistory.vue') },
   { path: '/invite', name: 'Invite', component: () => import('@/components/InviteGenerator.vue') },
   { path: '/tools/coordinates', name: 'CoordinateTools', component: () => import('@/views/CoordinateTools.vue') },
@@ -47,10 +54,13 @@ const router = createRouter({
 });
 
 // Issue #11: 使用 Pinia store 而非直接读 localStorage
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore();
   if (to.meta.requiresAuth && !authStore.token) {
     next({ name: 'Login', query: { redirect: to.fullPath } });
+  } else if (to.name === 'AnniversaryAdmin') {
+    const profile = await authStore.fetchUser();
+    next(profile?.is_admin ? undefined : { name: 'Anniversary' });
   } else if (to.name === 'Admin' && !authStore.user?.is_admin) {
     next({ name: 'Main' });
   } else {

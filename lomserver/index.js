@@ -29,6 +29,8 @@ import fileRoutes from './routes/fileRoutes.js';
 import forumRoutes from './routes/forumRoutes.js';
 import articleRoutes from './routes/articleRoutes.js';
 import likeRoutes from './routes/likeRoutes.js';
+import anniversaryRoutes from './routes/anniversaryRoutes.js';
+import { attachAnniversaryRealtime } from './services/anniversaryRealtime.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { getServerStatus } from './services/serverStatusService.js';
 import packageInfo from './package.json' with { type: 'json' };
@@ -37,6 +39,19 @@ import { createProxyTrust, getClientIp } from './utils/clientIp.js';
 import { getIpLocation } from './services/ipLocationService.js';
 
 const app = express();
+app.use((req, res, next) => {
+  if (req.get('host')?.split(':')[0].toLowerCase() !== 'anniversary.bzlom.cn') return next();
+  res.set('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return res.status(410).json({ message: '周年庆已迁至 LOM 主站' });
+  }
+  const destination = {
+    '/admin': '/anniversary/admin',
+    '/login': '/login?redirect=%2Fanniversary',
+    '/change-pwd': '/profile',
+  }[req.path] || '/anniversary';
+  return res.redirect(302, 'https://www.bzlom.cn' + destination);
+});
 app.set('trust proxy', createProxyTrust(process.env.TRUSTED_PROXY_CIDRS || ''));
 const ipLimitKey = (req) => ipKeyGenerator(getClientIp(req) || 'unknown');
 
@@ -133,6 +148,7 @@ app.use('/api/forum', forumRoutes);
 app.use('/api/articles', articleRoutes);
 app.use('/api/likes', likeRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/anniversary', anniversaryRoutes);
 
 // 静态文件 — 上传目录
 app.use('/api/upload', createUploadStatic(path.join(process.cwd(), 'upload')));
@@ -175,9 +191,13 @@ app.use(errorHandler);
 // ==================== 启动 ====================
 
 export function startServer(port = config.port || 3000) {
-  return app.listen(port, () => {
+  const server = app.listen(port, () => {
     logger.info(`Server is running on http://localhost:${port}`);
   });
+  const closeRealtime = attachAnniversaryRealtime(server);
+  server.once('close', closeRealtime);
+  server.closeAnniversaryRealtime = closeRealtime;
+  return server;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -186,6 +206,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const shutdown = () => {
     if (stopping) return;
     stopping = true;
+    server.closeAnniversaryRealtime();
     server.close(async () => {
       await prisma.$disconnect();
       process.exit(0);

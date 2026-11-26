@@ -1,7 +1,9 @@
+import bcrypt from 'bcryptjs';
+import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const testDatabaseUrl = process.env.LOM_TEST_DATABASE_URL;
-describe.skipIf(!testDatabaseUrl)('isolated MySQL application integration', () => {
+describe.skipIf(!testDatabaseUrl)('isolated PostgreSQL application integration', () => {
   let server, baseUrl, prisma, alice, bob, post;
   async function request(route, { method = 'GET', token, body } = {}) {
     const response = await fetch(`${baseUrl}/api${route}`, {
@@ -84,6 +86,50 @@ describe.skipIf(!testDatabaseUrl)('isolated MySQL application integration', () =
     expect(location.data).toEqual({ ip: '127.0.0.1', region: '未知地区' });
     expect(location.cacheControl).toBe('no-store');
   });
+  it('links only verified anniversary accounts and allows just one concurrent draw per ticket', async () => {
+    const legacyPassword = 'anniversary-fixture-only';
+    const legacy = await prisma.anniversaryParticipant.create({
+      data: {
+        username: alice.username + '_old',
+        legacyPassword: await bcrypt.hash(legacyPassword, 4),
+        legacyAdmin: true,
+        score: 10,
+        enable: 1,
+      },
+    });
+    expect((await request('/anniversary/users', { token: alice.token })).status).toBe(403);
+    const claim = (token, password) => request('/anniversary/claim', {
+      method: 'POST', token, body: { username: legacy.username, password },
+    });
+    expect((await claim(alice.token, 'wrong')).status).toBe(422);
+    expect((await claim(alice.token, legacyPassword)).status).toBe(200);
+    expect((await claim(bob.token, legacyPassword)).status).toBe(422);
+    expect((await request('/anniversary/users', { token: alice.token })).status).toBe(403);
+
+    const socket = new WebSocket(baseUrl.replace('http:', 'ws:') + '/api/anniversary/ws');
+    const nextSnapshot = () => new Promise((resolve, reject) => {
+      socket.once('message', (payload) => resolve(JSON.parse(payload.toString())));
+      socket.once('error', reject);
+    });
+    try {
+      const initial = await nextSnapshot();
+      expect(initial.find((row) => row.username === legacy.username)?.score).toBe(10);
+      const updated = nextSnapshot();
+      const requests = Array.from({ length: 4 }, () =>
+        request('/anniversary/lottery', { method: 'POST', token: alice.token }));
+      const results = await Promise.all(requests);
+      expect(results.map((response) => response.status).sort()).toEqual([200, 400, 400, 400]);
+      const score = 10 + results.find((response) => response.status === 200).data.scoreChange;
+      expect((await updated).find((row) => row.username === legacy.username)?.score).toBe(score);
+      expect(await prisma.anniversaryPrize.count({ where: { participantId: legacy.id } })).toBe(1);
+      const profile = await request('/anniversary/user', { token: alice.token });
+      expect(profile.data).toMatchObject({ score, enable: 0 });
+      expect(profile.data).not.toHaveProperty('legacyPassword');
+    } finally {
+      socket.terminate();
+      await prisma.anniversaryParticipant.delete({ where: { id: legacy.id } });
+    }
+  }, 20000);
   it('retains Chinese, emoji and literal percent sequences in persisted posts', async () => {
     const title = '中文世界🧱 100% %E4%B8%AD';
     const created = await request('/forum/posts', {

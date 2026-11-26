@@ -36,3 +36,5 @@ Thumbs.db
 
 # Misc
 *.local
+
+postgres_data/

@@ -1,13 +1,13 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import Components from 'unplugin-vue-components/vite';
-import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
+import { ElementPlusResolver, NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import * as path from 'node:path';
 import packageInfo from '../package.json' with { type: 'json' };
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), Components({ resolvers: [NaiveUiResolver()], dts: false })],
+  plugins: [vue(), Components({ resolvers: [NaiveUiResolver(), ElementPlusResolver()], dts: false })],
   define: {
     __APP_VERSION__: JSON.stringify(packageInfo.version),
   },
@@ -19,6 +19,7 @@ export default defineConfig({
       allow: ['..'],
     },
     proxy: {
+      '/api/anniversary/ws': { target: 'ws://localhost:3000', ws: true },
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,

@@ -33,6 +33,7 @@
     "prisma": "^6.19.3",
     "uuid": "^14.0.2",
     "winston": "^3.19.0",
+    "ws": "^8.23.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

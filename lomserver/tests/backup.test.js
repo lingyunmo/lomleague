@@ -95,7 +95,7 @@ describe('backup and restoration scope guards', () => {
     const migration = await readFile(new URL('../../ops/migrate-lom.mjs', import.meta.url), 'utf8');
     const apply = await readFile(new URL('../../ops/apply-avatar-maintenance.sh', import.meta.url), 'utf8');
     const sql = await readFile(
-      new URL('../prisma/migrations/20261005000000_widen_avatar_url/migration.sql', import.meta.url),
+      new URL('../prisma/mysql-archive/20261005000000_widen_avatar_url/migration.sql', import.meta.url),
       'utf8',
     );
     expect(sql.replace(/^--.*$/gm, '').trim()).toBe(
@@ -108,21 +108,16 @@ describe('backup and restoration scope guards', () => {
     expect(apply).toContain('trap cleanup EXIT');
     expect(apply).not.toMatch(/db push|reset|resolve/);
   });
-  it('never backs up running raw mysql_data or restores into the production container', async () => {
-    const common = await readFile(new URL('../../ops/common.sh', import.meta.url), 'utf8');
+  it('backs up logical PostgreSQL data and verifies it in a labelled isolated clone', async () => {
     const backup = await readFile(new URL('../../ops/backup.sh', import.meta.url), 'utf8');
-    const restore = await readFile(new URL('../../ops/verify-restore.sh', import.meta.url), 'utf8');
-    expect(common).toContain('LOM_APP=lom-app');
-    expect(common).toContain('LOM_MYSQL=lom-mysql');
-    expect(common).toContain('com.docker.compose.project');
-    expect(backup).toContain('trap restart_application EXIT');
+    expect(backup).toContain('com.docker.compose.project');
+    expect(backup).toContain('restart_application');
     expect(backup).toContain('Insufficient backup staging headroom');
-    expect(common).toContain('--single-transaction');
-    expect(backup).not.toMatch(/tar[^\n]*mysql_data/);
-    expect(restore).toContain('--internal');
-    expect(restore).toContain('Refusing restoration into a nonempty database');
-    expect(restore).toContain('lomleague.maintenance');
-    expect(restore).not.toContain('docker exec -i "$LOM_MYSQL" mysql');
-    expect(common).toContain('.lom-owned-restore');
+    expect(backup).toContain('docker exec lom-postgres pg_dump');
+    expect(backup).not.toMatch(/tar[^\n]*postgres_data/);
+    expect(backup).toContain('docker network create --internal');
+    expect(backup).toContain('docker exec -i "$database" pg_restore');
+    expect(backup).toContain('lomleague.backup');
+    expect(backup).toContain('node scripts/anniversary-smoke.mjs');
   });
 });

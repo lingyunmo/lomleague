@@ -13,3 +13,4 @@ mysql_data
 backups
 docs
 *.log
+postgres_data
