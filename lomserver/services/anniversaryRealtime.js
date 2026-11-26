@@ -14,6 +14,8 @@ export function attachAnniversaryRealtime(server) {
   };
   const report = (error) => logger.warn('周年排行榜读取失败', { message: error.message });
   sockets.on('connection', (socket) => {
+    socket.awaitingPong = false;
+    socket.on('pong', () => { socket.awaitingPong = false; });
     socket.on('error', () => socket.terminate());
     snapshot().then((payload) => send(socket, payload)).catch(report);
   });
@@ -32,10 +34,20 @@ export function attachAnniversaryRealtime(server) {
       report(error);
     }
   });
+  const heartbeat = setInterval(() => {
+    for (const socket of sockets.clients) {
+      if (socket.awaitingPong) socket.terminate();
+      else if (socket.readyState === WebSocket.OPEN) {
+        socket.awaitingPong = true;
+        socket.ping();
+      }
+    }
+  }, 25000).unref();
   let closed = false;
   return () => {
     if (closed) return;
     closed = true;
+    clearInterval(heartbeat);
     unsubscribe();
     for (const socket of sockets.clients) socket.terminate();
     sockets.close();

@@ -146,7 +146,7 @@ const fetchUsers = async () => {
   try {
     const response = await api.get('/users');
     users.value = response.data;
-  } catch (error) {
+  } catch {
     ElMessage.error('用户列表加载失败');
   }
 };
@@ -196,7 +196,6 @@ const handleSubmit = async () => {
     showDialog.value = false;
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '操作失败');
-    console.error(error);
   } finally {
     loading.value = false;
   }
@@ -207,7 +206,7 @@ const deleteUser = async (id) => {
     await api.delete(`/users/${id}`);
     ElMessage.success('周年档案已删除');
     await fetchUsers();
-  } catch (error) {
+  } catch {
     ElMessage.error('删除失败');
   }
 };

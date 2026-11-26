@@ -6,4 +6,4 @@ for (const path of paths) {
 }
 const locked = await fetch(base + '/api/anniversary/users', { signal: AbortSignal.timeout(5000) });
 if (locked.status !== 401) throw new Error('Anniversary admin API allowed an unauthenticated request');
-console.log('Anniversary routes and admin authentication passed');
+process.stdout.write('Anniversary routes and admin authentication passed\n');

@@ -136,7 +136,7 @@ const fetchActivities = async () => {
   try {
     const res = await api.get('/activities');
     activities.value = res.data.sort((a, b) => new Date(b.start_time) - new Date(a.start_time));
-  } catch (error) {
+  } catch {
     ElMessage.error('活动列表加载失败');
   }
 };
@@ -180,7 +180,7 @@ const handleFormSubmit = async () => {
     }
     await fetchActivities();
     closeModal();
-  } catch (error) {
+  } catch {
     ElMessage.error('操作失败，请检查输入');
   } finally {
     loading.value = false;
@@ -192,7 +192,7 @@ const deleteActivity = async (id) => {
     await api.delete(`/activities/${id}`);
     ElMessage.success('活动已删除');
     await fetchActivities();
-  } catch (error) {
+  } catch {
     ElMessage.error('删除失败');
   }
 };

@@ -6,12 +6,19 @@ staging_directory=$1
 export APP_IMAGE_TAG=$2
 [[ "$APP_IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
 test -f "$staging_directory/docker-compose.prod.yml"
-exec 9>.ops-secrets/maintenance.lock
-flock -w 120 9
 if [ ! -f .ops-secrets/postgres-live ]; then
-  echo "Image published. Production is awaiting its one-time PostgreSQL data cutover."
+  docker pull "ghcr.io/lingyunmo/lomleague:$APP_IMAGE_TAG"
+  if [ -f .ops-secrets/postgres-cutover-revision ] &&
+     [ "$(cat .ops-secrets/postgres-cutover-revision)" = "$APP_IMAGE_TAG" ]; then
+    bash "$staging_directory/ops/cutover-postgres.sh" "$staging_directory" "$APP_IMAGE_TAG"
+    rm -- .ops-secrets/postgres-cutover-revision
+  else
+    echo "Image staged for the one-time PostgreSQL cutover."
+  fi
   exit 0
 fi
+exec 9>.ops-secrets/maintenance.lock
+flock -w 120 9
 test "$(docker inspect -f '{{.State.Health.Status}}' lom-postgres)" = healthy
 candidate=lom-preflight-$APP_IMAGE_TAG
 trap 'docker rm -f "$candidate" >/dev/null 2>&1 || true' EXIT
