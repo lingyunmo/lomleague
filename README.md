@@ -2,7 +2,7 @@
 
 > **Legacy Of Minecraft League** — 始于 2014 年的 Minecraft 玩家社区
 >
-> 官网：[www.bzlom.cn](https://www.bzlom.cn) · 十二周年：[anniversary.bzlom.cn](https://anniversary.bzlom.cn)
+> 官网：[www.bzlom.cn](https://www.bzlom.cn) · 十二周年：[周年庆](https://www.bzlom.cn/anniversary)
 
 lom 联盟是一个以 Minecraft 为纽带的青少年创作社群，2014 年由凌云陌创立。从优酷起家，历经 QQ 群 → MC 服务器 → B站视频创作 → 自研 Mod → 官网建设，12 年间产出 300+ 视频、2 个自研 Mod、3 部微电影。
 
@@ -26,10 +26,10 @@ lom 联盟是一个以 Minecraft 为纽带的青少年创作社群，2014 年由
 | 层   | 技术                                          |
 | ---- | --------------------------------------------- |
 | 前端 | Vue 3 + Vite 8 + Naive UI + Pinia 3           |
-| 后端 | Express 4 + Prisma 6 + MySQL 8                |
+| 后端 | Express 4 + Prisma 6 + PostgreSQL 17                |
 | 认证 | JWT（bcryptjs）                               |
 | 校验 | Zod 4                                         |
-| 测试 | Vitest 5 + jsdom + 实际 HTTP / MySQL 集成测试 |
+| 测试 | Vitest 5 + jsdom + 实际 HTTP / PostgreSQL 集成测试 |
 | 部署 | Docker Compose / 单进程                       |
 
 ---
@@ -51,9 +51,9 @@ pnpm build
 
 ## 发布安全
 
-数据库与上传目录的配套备份、恢复演练、受限数据库账号和上传保护规则见 [维护手册](docs/MAINTENANCE.md)。生产部署必须先准备受保护的 `.ops-secrets/runtime.env`，数据库维护不随应用启动自动执行。
+数据库与上传目录的配套备份、恢复演练、受限数据库账号和上传保护规则见 [维护手册](docs/MAINTENANCE.md)。应用和独立的 PostgreSQL 由生产 Compose 管理，运行账号配置在受保护的 `.ops-secrets/runtime-postgres.env`。
 
-推送 main 后，Actions 执行检查、测试、构建，并在独立 CI 数据库中验收实际容器。服务器先启动候选容器进行只读预检，再替换应用；失败时回滚应用镜像。部署不重建 MySQL、不清除卷或上传目录，也不自动执行数据库迁移。数据库变更必须另行备份、核对迁移并由操作者执行。
+推送 main 后，Actions 执行检查、测试、构建，并在独立 CI 数据库中验收实际容器。服务器先启动候选容器进行只读预检，再替换应用；失败时回滚应用镜像。日常部署只替换应用容器。后续数据库变更由运维在备份和鉴别迁移影响后执行。
 
 ---
 

@@ -1,5 +1,15 @@
 # lom 数据与上传维护
 
+## 当前生产环境
+
+LOM 使用生产目录 `/root/minecraft/lomleague` 下的 `docker-compose.prod.yml`。应用容器为 `lom-app`，本项目的 PostgreSQL 容器为 `lom-postgres`。数据库的内网仅供 LOM 应用使用，数据目录为 `postgres_data`。主站上传目录仍为 `upload`。
+
+- 推送 `main` 触发 GitHub Actions。部署先在临时候选容器核对站点版本、主站查询和周年庆接口，接着更新生产应用。成功部署的镜像标签写入服务器的 `.env`。
+- 日常备份由 `lomleague-backup.timer` 调用 `ops/backup.sh`，对 PostgreSQL 生成逻辑归档，并在新建隔离实例执行恢复与应用验收。格式 2 的加密归档内包含 `database.dump`、上传、配置和校验清单。
+- 一次性迁移使用 `ops/cutover-postgres.sh`。源数据库目录和旧版 Compose 已保留，可用于迁移故障分析。下方 MySQL 命令仅适用于历史格式 1 的恢复与旧版本维护。
+
+## 历史 MySQL 部署与恢复
+
 ## 实际位置与权限
 
 仅管理 `/root/minecraft/lomleague`、Compose 项目 `lomleague` 和 `lom-app` / `lom-mysql`。其他生产服务不在操作范围内。

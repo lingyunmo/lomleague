@@ -61,8 +61,7 @@ const updateAnnouncement = async () => {
     });
 
     newAnnouncement.value = ''; // 清空输入框
-  } catch (error) {
-    console.error('更新公告失败:', error);
+  } catch {
     ElMessage.error('发布失败，请检查网络或权限。');
   } finally {
     loading.value = false;

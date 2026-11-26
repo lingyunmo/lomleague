@@ -18,7 +18,6 @@ docker image inspect "ghcr.io/lingyunmo/lomleague:$APP_IMAGE_TAG" >/dev/null
 exec 9>.ops-secrets/maintenance.lock
 flock -w 120 9
 cp -p docker-compose.prod.yml .ops-secrets/mysql-compose.before-postgres.yml
-cp "$staged/docker-compose.prod.yml" docker-compose.postgres-candidate.yml
 old_image=$(docker inspect -f '{{.Config.Image}}' lom-app)
 old_tag=${old_image##*:}
 candidate=lom-pg-cutover-check
@@ -26,8 +25,10 @@ writes_paused=false
 committed=false
 rollback() {
   docker rm -f "$candidate" >/dev/null 2>&1 || true
-  if $writes_paused && ! $committed; then
+  if ! $committed; then
     cp -p .ops-secrets/mysql-compose.before-postgres.yml docker-compose.prod.yml
+  fi
+  if $writes_paused && ! $committed; then
     APP_IMAGE_TAG="$old_tag" docker compose -f docker-compose.prod.yml up -d --no-deps app
     docker start lom-10th-anniversary >/dev/null
     echo 'Restored both legacy sites. The imported PostgreSQL is retained for inspection.' >&2
@@ -36,8 +37,9 @@ rollback() {
 trap rollback EXIT
 trap 'exit 1' INT TERM
 
-bash "$staged/ops/provision-postgres.sh" docker-compose.postgres-candidate.yml
-pg=(docker compose -f docker-compose.postgres-candidate.yml)
+cp "$staged/docker-compose.prod.yml" docker-compose.prod.yml
+bash "$staged/ops/provision-postgres.sh" docker-compose.prod.yml
+pg=(docker compose -f docker-compose.prod.yml)
 verify() {
   local name=$1
   for attempt in $(seq 1 20); do
@@ -56,10 +58,8 @@ docker stop --time 15 lom-app lom-10th-anniversary >/dev/null
 python3 "$staged/ops/import-legacy.py" --target lom-postgres
 "${pg[@]}" up -d --no-deps app
 verify lom-app
-cp docker-compose.postgres-candidate.yml docker-compose.prod.yml
 cp -a "$staged/ops/." ops/
-printf '%s\n' "$APP_IMAGE_TAG" > .ops-secrets/live-image-tag
+bash ops/set-live-image.sh "$APP_IMAGE_TAG"
 touch .ops-secrets/postgres-live
 committed=true
-rm -- docker-compose.postgres-candidate.yml
 echo 'PostgreSQL migration and LOM candidate passed. The anniversary proxy can now point at lom-app.'

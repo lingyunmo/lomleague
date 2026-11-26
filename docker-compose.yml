@@ -7,6 +7,8 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
       POSTGRES_DB: lom
     command: ['postgres', '-c', 'shared_buffers=32MB', '-c', 'max_connections=40', '-c', 'work_mem=2MB']
+    ports:
+      - '127.0.0.1:5432:5432'
     volumes:
       - lom-postgres:/var/lib/postgresql/data
     healthcheck:
