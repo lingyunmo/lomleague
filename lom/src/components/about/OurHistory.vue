@@ -76,6 +76,25 @@
       </n-grid>
     </n-card>
 
+    <n-card class="section-card" title="历年周年片头">
+      <p class="intro-description">从历年片头中回看联盟的创作记忆。选择一个版本后播放。</p>
+      <label class="intro-label" for="anniversary-intro">选择片头</label>
+      <select id="anniversary-intro" v-model="selectedIntro" class="intro-select">
+        <option v-for="intro in anniversaryIntros" :key="intro.file" :value="intro.file">
+          {{ intro.label }}
+        </option>
+      </select>
+      <video
+        :key="selectedIntro"
+        class="intro-video"
+        :src="`/anniversary-intros/${selectedIntro}.mp4`"
+        controls
+        preload="none"
+        playsinline
+      >您的浏览器不支持视频播放。</video>
+      <p class="intro-description">网页播放版经过压缩，原始作品保留在联盟档案中。</p>
+    </n-card>
+
     <!-- 数字足迹 -->
     <n-card class="section-card" title="数字足迹" hoverable>
       <n-timeline>
@@ -159,6 +178,19 @@ const onResize = () => { windowWidth.value = window.innerWidth }
 onMounted(() => window.addEventListener('resize', onResize))
 onUnmounted(() => window.removeEventListener('resize', onResize))
 const responsiveCols = computed(() => windowWidth.value < 768 ? 1 : 2)
+const anniversaryIntros = [
+  { file: '2019', label: '2019 · 四周年片头' },
+  { file: '2020-logo', label: '2020 · 联盟片头' },
+  { file: '2020-anniversary', label: '2020 · 五周年片头' },
+  { file: '2021', label: '2021 · 六周年片头' },
+  { file: '2022', label: '2022 · 七周年片头' },
+  { file: '2023-anniversary', label: '2023 · 八周年片头' },
+  { file: '2023-second', label: '2023 · 联盟片头第二版' },
+  { file: '2025-1', label: '2025 · 十周年片头 1' },
+  { file: '2025-2', label: '2025 · 十周年片头 2' },
+  { file: '2025-3', label: '2025 · 十周年片头 3' },
+]
+const selectedIntro = ref(anniversaryIntros[0].file)
 
 // ---- 名称演变 ----
 const nameHistory = [
@@ -355,6 +387,34 @@ const sites = [
 .event-card {
   margin-bottom: 8px;
   background: var(--glass-bg-inner);
+  border-radius: 8px;
+}
+
+.intro-description {
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+.intro-label {
+  display: block;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+.intro-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-dark);
+  font: inherit;
+}
+.intro-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  margin-top: 16px;
   border-radius: 8px;
 }
 

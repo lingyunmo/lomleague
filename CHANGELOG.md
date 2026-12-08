@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.26 — 2026-12-08
+
+- Add a playable collection of anniversary intros from 2019–2023 and 2025 to the history page. Distinct edits are retained; repeated resolutions are represented by one browser-compatible compressed copy. Original files remain unchanged.
+
 ## 2.0.25 — 2026-10-05
 
 - Lock login/registration before asynchronous validation, capture validated credentials and ignore stale completions after route, session, logout/return or component changes. Test the real Pinia token transition; expired profile reads cannot announce successful login. Distinguish completed authentication/account creation from a later navigation failure.
