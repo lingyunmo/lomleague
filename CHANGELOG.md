@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.28 — 2026-12-09
+
+- Restore the Shanghai contact address, site email and technical support credit from the former anniversary site in the shared footer.
+
 ## 2.0.27 — 2026-12-09
 
 - Simplify public-facing copy across the Minecraft tools, community pages, account flows and admission template. Remove disclaimer blocks, repeated caveats and defensive wording from both rendered pages and copied material lists. Keep input guidance, actionable feedback and the scope of destructive confirmations.
