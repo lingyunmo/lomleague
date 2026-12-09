@@ -45,7 +45,7 @@
           </div>
           <div class="workspace-symbol" aria-hidden="true">▥</div>
           <h3>Minecraft 服务器</h3>
-          <p>Java Edition · {{ server.version || '版本以服务器为准' }}</p>
+          <p>Java Edition<span v-if="server.version"> · {{ server.version }}</span></p>
           <div v-if="server.online === true" class="server-population">
             {{ server.players?.online ?? '—' }} / {{ server.players?.max ?? '—' }} 玩家<span v-if="server.stale">
               · 上次查询</span

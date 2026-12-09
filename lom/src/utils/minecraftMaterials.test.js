@@ -89,7 +89,6 @@ describe('independent material packing', () => {
     const text = materialPlanText(materialPlan([row('65', '64', '中文100% %E4%B8%AD')]));
     expect(text).toContain('中文100% %E4%B8%AD：65 个 = 1 组 + 1 个（每组 64 个，占 2 格）');
     expect(text).toContain('按每个容器 27 格，共需 1 个；最后一个占 2 格，空余 25 格');
-    expect(text).toContain('不合并同名材料');
     expect(materialPlanText(null)).toBe('');
   });
 });

@@ -44,7 +44,7 @@
           </n-form-item>
           <p class="upload-hint" role="status" aria-live="polite">
             {{
-              isUploading ? '头像正在上传，请稍候。' : 'JPG / PNG / GIF / WebP · 最大 10 MB。移除新头像仅调整当前草稿。'
+              isUploading ? '头像正在上传…' : 'JPG / PNG / GIF / WebP · 最大 10 MB'
             }}
           </p>
 

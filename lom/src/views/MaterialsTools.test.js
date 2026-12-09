@@ -47,13 +47,11 @@ describe('building-material planner presentation', () => {
   it('shows exact defaults, named controls and an accessible final-container diagram', () => {
     expect(wrapper.get('output').text()).toBe('2');
     expect(wrapper.findAll('dd').map((item) => item.text())).toEqual(['1,792 个', '28 格', '1 / 27 格', '26 格']);
-    expect(wrapper.get('[role="img"]').attributes('aria-label')).toContain('占 1 格，共 27 格');
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toContain('共 27 格，已用 1 格');
     expect(wrapper.findAll('.storage-grid .occupied')).toHaveLength(1);
     expect(name().attributes('aria-invalid')).toBe('false');
     expect(amount().attributes('inputmode')).toBe('numeric');
     expect(capacity().attributes('aria-describedby')).toBe('capacity-help');
-    expect(wrapper.text()).toContain('不保存或上传输入');
-    expect(wrapper.text()).toContain('每行独立计算');
   });
   it('uses real public navigation links without requiring a login', async () => {
     expect(wrapper.findAll('.tools-nav a').map((link) => link.attributes('href'))).toEqual([
@@ -71,7 +69,7 @@ describe('building-material planner presentation', () => {
     expect(wrapper.find('textarea').exists()).toBe(false);
     expect(amount().attributes('aria-invalid')).toBe('true');
     expect(name().attributes('aria-invalid')).toBe('false');
-    expect(wrapper.get('[role="alert"]').text()).toContain('不会沿用旧结果');
+    expect(wrapper.get('[role="alert"]').text()).toBe('请检查材料输入和容器格数。');
     expect(copy().attributes('disabled')).toBeDefined();
     await copy().trigger('click');
     expect(writeText).not.toHaveBeenCalled();
@@ -114,7 +112,7 @@ describe('building-material planner presentation', () => {
     await capacity().setValue('256');
     expect(wrapper.findAll('dd').map((item) => item.text())).toEqual(['1,792 个', '28 格', '28 / 256 格', '228 格']);
     expect(wrapper.findAll('.storage-grid span')).toHaveLength(54);
-    expect(wrapper.get('.grid-caption').text()).toContain('计算包含全部格数');
+    expect(wrapper.get('.grid-caption').text()).toBe('最后一个容器 · 前 54 格');
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toContain('共 256 格');
   });
   it('does not invent a container or diagram when all quantities are zero', async () => {

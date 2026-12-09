@@ -77,7 +77,6 @@
     </n-card>
 
     <n-card class="section-card" title="历年周年片头">
-      <p class="intro-description">从历年片头中回看联盟的创作记忆。选择一个版本后播放。</p>
       <label class="intro-label" for="anniversary-intro">选择片头</label>
       <select id="anniversary-intro" v-model="selectedIntro" class="intro-select">
         <option v-for="intro in anniversaryIntros" :key="intro.file" :value="intro.file">
@@ -92,7 +91,6 @@
         preload="none"
         playsinline
       >您的浏览器不支持视频播放。</video>
-      <p class="intro-description">网页播放版经过压缩，原始作品保留在联盟档案中。</p>
     </n-card>
 
     <!-- 数字足迹 -->
@@ -138,9 +136,6 @@
     <!-- 尾声 -->
     <n-card class="section-card outro-card" hoverable>
       <n-space vertical align="center">
-        <n-text class="outro-text">
-          lom 联盟不是商业公司，也不是游戏工作室。
-        </n-text>
         <n-text class="outro-text">
           它是一个以 Minecraft 为纽带的玩家创作社区，2015 年从优酷起家。
         </n-text>
@@ -390,10 +385,6 @@ const sites = [
   border-radius: 8px;
 }
 
-.intro-description {
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
 .intro-label {
   display: block;
   color: var(--color-text-primary);

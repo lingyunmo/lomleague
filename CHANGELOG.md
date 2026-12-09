@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.27 — 2026-12-09
+
+- Simplify public-facing copy across the Minecraft tools, community pages, account flows and admission template. Remove disclaimer blocks, repeated caveats and defensive wording from both rendered pages and copied material lists. Keep input guidance, actionable feedback and the scope of destructive confirmations.
+
 ## 2.0.26 — 2026-12-08
 
 - Add a playable collection of anniversary intros from 2019–2023 and 2025 to the history page. Distinct edits are retained; repeated resolutions are represented by one browser-compatible compressed copy. Original files remain unchanged.

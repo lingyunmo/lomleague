@@ -211,7 +211,7 @@ describe('personal profile reads and navigation', () => {
   });
   it('shows a profile failure with a retry when no cached current member is available', async () => {
     auth.user = null;
-    auth.userError = '用户信息暂时无法刷新，登录状态已保留。';
+    auth.userError = '用户信息加载失败。';
     calls.fetchUser.mockResolvedValueOnce(null);
     fixture();
     await flushPromises();

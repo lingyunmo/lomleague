@@ -138,7 +138,7 @@ const confirmDeletePost = (postId) => {
   let confirmed = false;
   pendingDialog = dialog.warning({
     title: '确认删除',
-    content: '删除后无法恢复，确定删除此帖子？',
+    content: '确定删除此帖子及其全部回复？',
     positiveText: '确定',
     negativeText: '取消',
     onPositiveClick: async () => {

@@ -75,7 +75,7 @@ export const useAuthStore = defineStore('auth', {
         } catch (error) {
           if (isCurrent()) {
             if (error?.response?.status === 401) this.logout();
-            else this.userError = '用户信息暂时无法刷新，登录状态已保留。';
+            else this.userError = '用户信息加载失败。';
           }
           return null;
         } finally {

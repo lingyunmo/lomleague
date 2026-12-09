@@ -2,7 +2,7 @@
   <div class="invite-page">
     <div class="invite-card">
       <h2>📄 入盟通知书模板</h2>
-      <p class="invite-desc">填写信息，生成通知书及入盟须知（PDF）。生成文件不代表已通过入盟审核。</p>
+      <p class="invite-desc">填写信息，下载通知书和入盟须知模板（PDF）。</p>
 
       <n-form :model="form" label-placement="left" label-width="100px" class="invite-form">
         <n-form-item label="B站昵称">
@@ -138,7 +138,7 @@
             <div class="section-num">1</div>
             <div class="section-content">
               <h4>About the lom League</h4>
-              <p>Founded in 2014, the lom League (Legacy Of Minecraft League) is a Minecraft-based creative community that has grown from a small group of enthusiasts into a vibrant network of over 20 core members. Over the past twelve years, we have produced more than 300 videos, developed 2 original mods, and completed 3 micro-films. Our community spans multiple platforms including Bilibili, Youku, and our official website at www.bzlom.cn. We are not a commercial entity or a professional studio — we are a genuine player community built on passion, creativity, and friendship.</p>
+              <p>Founded in 2014, the lom League (Legacy Of Minecraft League) is a Minecraft-based creative community that has grown from a small group of enthusiasts to over 20 core members. Over the past twelve years, we have produced more than 300 videos, developed 2 original mods, and completed 3 micro-films. Our work is available on Bilibili, Youku, and our website at www.bzlom.cn.</p>
             </div>
           </div>
 
@@ -197,12 +197,8 @@
 
         <div class="page1-doc-title">
           <div class="doc-title-main" style="font-size:22px">录 取 通 知 书</div>
-          <div class="doc-title-en">OFFER OF ADMISSION · 中文译本</div>
+          <div class="doc-title-en">中文译本 · 正式条款见英文原版</div>
           <div class="doc-title-bar"></div>
-        </div>
-
-        <div class="disclaimer-box">
-          本文件为英文原版录取通知书之中文译本。如中文译本与英文原版在语义上存在歧义，<strong>以英文原版为准</strong>。
         </div>
 
         <div class="page1-meta">
@@ -278,12 +274,8 @@
 
         <div class="page1-doc-title" style="margin-bottom:16px">
           <div class="doc-title-main" style="font-size:20px">ENROLLMENT INFORMATION</div>
-          <div class="doc-title-en">ENROLLMENT INFORMATION · 中文译本</div>
+          <div class="doc-title-en">中文译本 · 正式条款见英文原版</div>
           <div class="doc-title-bar"></div>
-        </div>
-
-        <div class="disclaimer-box">
-          本文件为英文原版入盟须知之中文译本。如中文译本与英文原版在语义上存在歧义，<strong>以英文原版为准</strong>。
         </div>
 
         <div class="page2-body cn-text">
@@ -294,7 +286,7 @@
             <div class="section-num">1</div>
             <div class="section-content">
               <h4>关于 lom 联盟</h4>
-              <p>lom 联盟（Legacy Of Minecraft League）成立于 2014 年，是一个以 Minecraft 为纽带的创作社区，从最初的几名爱好者发展至今，拥有 20+ 核心成员。十二年间，我们共产出 300+ 视频、2 个自研 Mod、3 部微电影。社区覆盖 B站、优酷及官方网站 www.bzlom.cn。我们不是商业机构，也不是专业工作室——我们是一个由热情、创造力和友谊凝聚而成的真实玩家社区。</p>
+              <p>lom 联盟（Legacy Of Minecraft League）成立于 2014 年，是一个以 Minecraft 为纽带的创作社区，从最初的几名爱好者发展至今，拥有 20+ 核心成员。十二年间，我们共产出 300+ 视频、2 个自研 Mod、3 部微电影。可在 B 站、优酷和官网 www.bzlom.cn 查看联盟作品。</p>
             </div>
           </div>
 
@@ -507,12 +499,6 @@ const generateOffer = async () => {
 }
 .section-content { flex: 1; }
 .section-content h4 { margin: 0 0 4px 0; font-size: 13px; color: #1a1a2e; }
-
-.disclaimer-box {
-  background: #faf8f0; border: 1px dashed #c9b96e; border-left: 3px solid #c9b96e;
-  padding: 8px 12px; margin-bottom: 20px;
-  font-size: 10px; color: #887b3e; font-style: italic; text-align: center;
-}
 
 .cn-text p { text-indent: 2em; }
 .cn-text .body-greeting { text-indent: 0; }

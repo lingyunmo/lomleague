@@ -9,7 +9,7 @@
       <header class="tools-heading">
         <p class="eyebrow">THE BUILDER'S COMPASS / 01</p>
         <h1>Minecraft <span>坐标工具。</span></h1>
-        <p>换算主世界与下界的位置，找到脚下的区块。无需登录，坐标只在你的浏览器内计算。</p>
+        <p>换算主世界与下界的坐标，查看所在区块。</p>
       </header>
       <div class="tools-grid">
         <section class="input-card" aria-labelledby="coordinate-input-heading">
@@ -43,10 +43,10 @@
             /></label>
           </div>
           <p id="coordinate-help" class="muted">
-            使用整数方块坐标，支持 ±30,000,000。只换算 X、Z，Y 高度请在游戏内选择。
+            X、Z 填写 −30,000,000 至 30,000,000 之间的整数。
           </p>
           <button type="button" class="example-button" @click="negativeExample">试试负坐标 ↗</button>
-          <p v-if="!report" role="alert" class="validation">请输入范围内的整数坐标，不支持小数或科学计数法。</p>
+          <p v-if="!report" role="alert" class="validation">请输入范围内的整数坐标。</p>
         </section>
         <section class="result-card" aria-labelledby="portal-result-heading">
           <p class="eyebrow">02 / ON THE OTHER SIDE</p>
@@ -64,9 +64,7 @@
             复制换算坐标 <span>↗</span>
           </button>
           <p class="copy-feedback" role="status">{{ feedback }}</p>
-          <p class="muted">
-            按原版 8:1 比例计算，保留精确小数，不替你取整。自定义比例、世界边界及传送门配对，以游戏内和服务器设置为准。
-          </p>
+          <p class="muted">主世界与下界按 8:1 换算。</p>
         </section>
         <section class="chunk-card" aria-labelledby="chunk-heading">
           <div>
@@ -104,24 +102,6 @@
           </div>
         </section>
       </div>
-      <footer class="tools-notes">
-        <p>负坐标按向下取整划分区块，例如 X = -1 属于区块 -1，区块内位置为 15。</p>
-        <p>
-          规则参考：<a
-            href="https://learn.microsoft.com/en-us/minecraft/creator/documents/chunkerworldsettings"
-            target="_blank"
-            rel="noopener noreferrer"
-            >维度比例</a
-          >
-          ·
-          <a
-            href="https://learn.microsoft.com/en-us/minecraft/creator/documents/simulationrenderdistanceguide"
-            target="_blank"
-            rel="noopener noreferrer"
-            >区块尺寸</a
-          >。此工具不连接游戏服务器，不保存输入。
-        </p>
-      </footer>
     </div>
   </section>
 </template>
@@ -181,8 +161,7 @@ async function copyPosition() {
   padding: 16px 0;
   border-bottom: 1px solid var(--tools-line);
 }
-.tools-nav a,
-.tools-notes a {
+.tools-nav a {
   color: var(--color-text-secondary);
   text-decoration: none;
 }
@@ -408,16 +387,6 @@ button {
     10px ui-monospace,
     monospace;
   color: var(--color-text-muted);
-}
-.tools-notes {
-  margin-top: 28px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.9;
-}
-.tools-notes a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 button:focus-visible,
 a:focus-visible,

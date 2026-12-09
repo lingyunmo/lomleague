@@ -9,7 +9,7 @@
       <header class="tools-heading">
         <p class="eyebrow">THE BUILDER'S INVENTORY / 02</p>
         <h1>Minecraft <span>用料换算。</span></h1>
-        <p>把建造清单换成组数与储存格数。无需登录，只在浏览器内计算，不保存或上传输入。</p>
+        <p>计算建造材料的组数、占用格数和所需容器。</p>
       </header>
       <div class="planner-grid">
         <section class="materials-card" aria-labelledby="materials-heading">
@@ -21,7 +21,7 @@
             <span class="row-count">{{ rows.length }} / {{ MAX_MATERIAL_ROWS }}</span>
           </div>
           <p id="material-count-help" class="muted">
-            每项数量为 0–1,000,000,000 的整数，不支持小数、千位分隔符或科学计数法。名称可留空，最多 80 个字符。
+            数量填 0 到 10 亿之间的整数，例如 1728。名称选填，最多 80 个字符。
           </p>
           <div class="material-rows">
             <fieldset v-for="(row, index) in rows" :key="row.id" class="material-row">
@@ -89,7 +89,7 @@
               spellcheck="false"
           /></label>
           <p id="capacity-help" class="muted">
-            默认 27 格（原版潜影盒 / 单箱）。支持 1–256 格；请填写实际容器容量，不计算容器嵌套。
+            潜影盒、单箱为 27 格。可填写 1–256 格。
           </p>
           <div v-if="plan" class="packing-result" aria-live="polite" aria-atomic="true">
             <p class="container-total">
@@ -118,7 +118,7 @@
               v-if="plan.containers > 0"
               class="storage-grid"
               role="img"
-              :aria-label="`最后一个容器占 ${plan.lastUsed} 格，共 ${plan.capacity} 格；${plan.containers === 0 ? '不需要容器' : '空余 ' + plan.freeSlots + ' 格'}`"
+              :aria-label="`最后一个容器共 ${plan.capacity} 格，已用 ${plan.lastUsed} 格，空余 ${plan.freeSlots} 格`"
             >
               <span
                 v-for="slot in Math.min(plan.capacity, 54)"
@@ -127,14 +127,13 @@
                 aria-hidden="true"
               />
             </div>
-            <p class="grid-caption">
-              {{ plan.containers === 0 ? '没有材料，不需要容器。' : '最后一个容器的格数示意。'
-              }}{{ plan.capacity > 54 ? '图示只显示前 54 格，计算包含全部格数。' : '' }}
+            <p v-if="plan.containers > 0" class="grid-caption">
+              {{ plan.capacity > 54 ? '最后一个容器 · 前 54 格' : '最后一个容器' }}
             </p>
           </div>
           <p v-else class="waiting">等待有效的材料清单。</p>
           <p v-if="(!plan && rows.length > 0) || !capacityValid" role="alert" class="validation">
-            请检查材料输入和容器格数；无效输入不会沿用旧结果。
+            请检查材料输入和容器格数。
           </p>
           <button type="button" class="copy-button" :disabled="!plan || copying" @click="copyPlan">
             {{ copying ? '正在复制…' : '复制用料清单' }} <span>↗</span>
@@ -145,28 +144,6 @@
           </label>
         </section>
       </div>
-      <footer class="tools-notes">
-        <p>每行独立计算，不合并同名材料。各行的余量分别占格，避免把不同物品错误地装进同一格。</p>
-        <p>
-          此工具不识别物品 ID、配方、背包或特殊组件；支持 1、16、64
-          三种常见堆叠上限。模组、特殊物品及容器限制，以游戏内为准。
-        </p>
-        <p>
-          规则参考：<a
-            href="https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/containerslot?view=minecraft-bedrock-stable"
-            target="_blank"
-            rel="noopener noreferrer"
-            >物品堆叠上限</a
-          >
-          ·
-          <a
-            href="https://www.minecraft.net/en-us/article/block-week--shulker-box"
-            target="_blank"
-            rel="noopener noreferrer"
-            >潜影盒容量与嵌套限制</a
-          >。此工具不连接游戏服务器。
-        </p>
-      </footer>
     </div>
   </section>
 </template>
@@ -265,8 +242,7 @@ async function copyPlan() {
   display: inline-flex;
   align-items: center;
 }
-.tools-nav a,
-.tools-notes a {
+.tools-nav a {
   color: var(--color-text-secondary);
   text-decoration: none;
 }
@@ -292,8 +268,7 @@ h1 span {
 }
 .tools-heading > p:last-child,
 .muted,
-.waiting,
-.tools-notes {
+.waiting {
   font-size: 13px;
   color: var(--color-text-secondary);
   line-height: 1.8;
@@ -518,9 +493,6 @@ dd {
   color: var(--materials-error);
   font-size: 12px;
   line-height: 1.7;
-}
-.tools-notes {
-  margin-top: 26px;
 }
 a:focus-visible,
 button:focus-visible,

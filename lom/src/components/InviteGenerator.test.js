@@ -45,7 +45,7 @@ function fixture() {
 describe('invitation template copy without changing formal membership rules', () => {
   it('clearly identifies a template, removes internal Docker names and retains all four formal pages', () => {
     fixture();
-    expect(wrapper.get('.invite-card').text()).toContain('生成文件不代表已通过入盟审核');
+    expect(wrapper.get('.invite-card h2').text()).toContain('入盟通知书模板');
     expect(wrapper.findAll('.offer-page')).toHaveLength(4);
     expect(wrapper.text()).not.toContain('common-net');
     expect(wrapper.text()).toContain('权利与义务');

@@ -49,6 +49,5 @@ export function materialPlanText(plan) {
     plan.containers === 0
       ? '没有材料，不需要容器。'
       : `按每个容器 ${plan.capacity} 格，共需 ${plan.containers} 个；最后一个占 ${plan.lastUsed} 格，空余 ${plan.freeSlots} 格`,
-    '每行独立计算，不合并同名材料，不计算容器嵌套；实际堆叠和容器规则以游戏内为准。',
   ].join('\n');
 }

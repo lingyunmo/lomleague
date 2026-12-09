@@ -3,7 +3,7 @@
     <div class="auth-card">
       <img src="/logo.jpg" alt="lom" class="auth-logo" />
       <h2 class="auth-title">注册网站账号</h2>
-      <p class="auth-sub">用于登录、发帖与签到，不代表正式入盟。</p>
+      <p class="auth-sub">注册后可发帖和签到。</p>
 
       <n-form
         ref="formRef"

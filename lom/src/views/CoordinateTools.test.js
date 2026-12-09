@@ -17,7 +17,6 @@ describe('Minecraft coordinate tools presentation', () => {
     expect(wrapper.findAll('output').map((output) => output.text())).toEqual(['128', '-256']);
     expect(wrapper.get('label:has(input[type="text"])').text()).toBe('X 坐标');
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toContain('当前位置 X 0，Z 0');
-    expect(wrapper.text()).toContain('不保存输入');
   });
   it('uses negative chunk boundaries without rounding the portal result', async () => {
     await wrapper.get('.example-button').trigger('click');
@@ -33,7 +32,7 @@ describe('Minecraft coordinate tools presentation', () => {
   it('removes stale results, explains invalid values and disables copying', async () => {
     await wrapper.get('.axis-inputs input').setValue('1e3');
     expect(wrapper.findAll('output')).toHaveLength(0);
-    expect(wrapper.get('[role="alert"]').text()).toContain('不支持小数或科学计数法');
+    expect(wrapper.get('[role="alert"]').text()).toBe('请输入范围内的整数坐标。');
     expect(wrapper.get('.axis-inputs input').attributes('aria-invalid')).toBe('true');
     expect(wrapper.get('.copy-button').attributes('disabled')).toBeDefined();
     await wrapper.get('.copy-button').trigger('click');

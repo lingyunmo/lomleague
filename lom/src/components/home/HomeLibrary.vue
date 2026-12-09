@@ -59,7 +59,6 @@
         清除筛选
       </button>
     </p>
-    <p class="archive-hint" data-reveal>影像和成员主页在新标签页打开；主页不会自动加载第三方播放器。</p>
     <details class="history-details" data-reveal>
       <summary>
         优酷时期作品记录 <span>{{ youkuHighlights.length }} 条记录</span>
@@ -367,11 +366,6 @@ h3 {
   margin: 0;
   font-size: 12px;
   overflow-wrap: anywhere;
-}
-.archive-hint {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  margin: 20px 0 34px;
 }
 .library-empty {
   padding: 40px;
