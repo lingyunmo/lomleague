@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.29 — 2026-12-09
+
+- Reorganize the shared footer around the LOM brand, Shanghai address and contact links, with responsive columns and a separate copyright and version row.
+
 ## 2.0.28 — 2026-12-09
 
 - Restore the Shanghai contact address, site email and technical support credit from the former anniversary site in the shared footer.
