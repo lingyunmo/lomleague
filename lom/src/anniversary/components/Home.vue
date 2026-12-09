@@ -1,11 +1,13 @@
 <template>
-  <section class="anniversary-page">
+  <section ref="page" class="anniversary-page">
     <Announcement />
     <Activities />
     <div class="anniversary-content">
       <div class="anniversary-columns">
-        <Leaderboard :rankings="rankings" :loading="loading" :error="error" />
-        <div>
+        <div data-reveal class="anniversary-reveal">
+          <Leaderboard :rankings="rankings" :loading="loading" :error="error" />
+        </div>
+        <div data-reveal class="anniversary-reveal anniversary-reveal-side">
           <Lottery v-if="profile" :key="auth.user?.id" />
           <LoginGuide v-else-if="!auth.isLoggedIn" />
           <n-card v-else title="周年档案">
@@ -32,7 +34,9 @@
           </n-card>
         </div>
       </div>
-      <Reward :rankings="rankings" :loading="loading" :error="error" />
+      <div data-reveal class="anniversary-reveal anniversary-reveal-reward">
+        <Reward :rankings="rankings" :loading="loading" :error="error" />
+      </div>
     </div>
   </section>
 </template>
@@ -40,6 +44,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
+import { useHomeMotion } from '../../composables/useHomeMotion.js';
 import api from '../api/api.js';
 import Announcement from './Announcement.vue';
 import Activities from './Activities.vue';
@@ -50,6 +55,8 @@ import Reward from './Reward.vue';
 import '../style.css';
 
 const auth = useAuthStore();
+const page = ref(null);
+useHomeMotion(page);
 const profile = ref(null);
 const profileLoading = ref(false);
 const profileError = ref('');

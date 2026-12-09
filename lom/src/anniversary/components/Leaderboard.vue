@@ -18,13 +18,8 @@
       <span>{{ error }}</span>
     </div>
 
-    <div v-else-if="rankings.length > 0" class="ranking-list custom-scrollbar">
-      <div
-          v-for="(user, index) in rankings"
-          :key="user.id"
-          class="user-item"
-          :class="{ 'top-one': index === 0 }"
-      >
+    <TransitionGroup v-else-if="rankings.length > 0" tag="div" name="rank-shift" class="ranking-list custom-scrollbar">
+      <div v-for="(user, index) in rankings" :key="user.id" class="user-item" :class="{ 'top-one': index === 0 }">
         <div class="rank-badge">
           <template v-if="index === 0">
             <Crown :size="24" class="icon-gold" />
@@ -48,9 +43,9 @@
 
           <div class="progress-track">
             <div
-                class="progress-fill"
-                :class="getRankGradientClass(index)"
-                :style="{ width: `${(user.score / maxScore) * 100}%` }"
+              class="progress-fill"
+              :class="getRankGradientClass(index)"
+              :style="{ width: `${(user.score / maxScore) * 100}%` }"
             ></div>
           </div>
         </div>
@@ -60,7 +55,7 @@
           <span class="score-unit">分</span>
         </div>
       </div>
-    </div>
+    </TransitionGroup>
 
     <div v-else class="state-box empty">
       <Ghost :size="32" />
@@ -70,32 +65,34 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { Trophy, Crown, Medal, AlertCircle, Ghost } from 'lucide-vue-next'
+import { computed } from 'vue';
+import { Trophy, Crown, Medal, AlertCircle, Ghost } from 'lucide-vue-next';
 
 // 响应式数据
-const props = defineProps({ rankings: Array, loading: Boolean, error: String })
-const maxScore = computed(() => props.rankings.reduce((max, row) => Math.max(max, row.score), 100) * 1.1)
+const props = defineProps({ rankings: Array, loading: Boolean, error: String });
+const maxScore = computed(() => props.rankings.reduce((max, row) => Math.max(max, row.score), 100) * 1.1);
 
 // 辅助函数：根据排名获取文字颜色类
 const getRankColorClass = (index) => {
-  if (index === 0) return 'text-gold'
-  if (index === 1) return 'text-silver'
-  if (index === 2) return 'text-bronze'
-  return ''
-}
+  if (index === 0) return 'text-gold';
+  if (index === 1) return 'text-silver';
+  if (index === 2) return 'text-bronze';
+  return '';
+};
 
 // 辅助函数：根据排名获取进度条渐变
 const getRankGradientClass = (index) => {
-  if (index === 0) return 'grad-gold'
-  if (index === 1) return 'grad-silver'
-  if (index === 2) return 'grad-bronze'
-  return 'grad-blue' // 默认蓝紫渐变
-}
-
+  if (index === 0) return 'grad-gold';
+  if (index === 1) return 'grad-silver';
+  if (index === 2) return 'grad-bronze';
+  return 'grad-blue'; // 默认蓝紫渐变
+};
 </script>
 
 <style scoped>
+.user-item.rank-shift-move {
+  transition: transform 620ms cubic-bezier(0.22, 0.72, 0.16, 1);
+}
 /* 定义金银铜颜色变量 */
 :root {
   --rank-gold: #fbbf24;
@@ -200,9 +197,17 @@ h2 {
   font-family: monospace;
 }
 
-.icon-gold { color: #fbbf24; filter: drop-shadow(0 0 4px #fbbf24); }
-.icon-silver { color: #e5e7eb; filter: drop-shadow(0 0 2px #e5e7eb); }
-.icon-bronze { color: #d97706; }
+.icon-gold {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px #fbbf24);
+}
+.icon-silver {
+  color: #e5e7eb;
+  filter: drop-shadow(0 0 2px #e5e7eb);
+}
+.icon-bronze {
+  color: #d97706;
+}
 
 /* 用户信息区 */
 .user-info {
@@ -234,9 +239,15 @@ h2 {
 }
 
 /* 名字高亮颜色 */
-.text-gold { color: #fbbf24; }
-.text-silver { color: #e5e7eb; }
-.text-bronze { color: #d97706; }
+.text-gold {
+  color: #fbbf24;
+}
+.text-silver {
+  color: #e5e7eb;
+}
+.text-bronze {
+  color: #d97706;
+}
 
 /* 进度条 */
 .progress-track {
@@ -254,10 +265,18 @@ h2 {
 }
 
 /* 进度条渐变色 */
-.grad-gold { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
-.grad-silver { background: linear-gradient(90deg, #e5e7eb, #9ca3af); }
-.grad-bronze { background: linear-gradient(90deg, #d97706, #b45309); }
-.grad-blue { background: linear-gradient(90deg, #3b82f6, #8b5cf6); } /* 默认蓝紫 */
+.grad-gold {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+.grad-silver {
+  background: linear-gradient(90deg, #e5e7eb, #9ca3af);
+}
+.grad-bronze {
+  background: linear-gradient(90deg, #d97706, #b45309);
+}
+.grad-blue {
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+} /* 默认蓝紫 */
 
 /* 分数 */
 .score-badge {
@@ -299,11 +318,32 @@ h2 {
   animation: spin 1s linear infinite;
 }
 
-.error { color: #ef4444; }
+.error {
+  color: #ef4444;
+}
 
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* 自定义滚动条 */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .user-item,
+  .user-item.rank-shift-move,
+  .progress-fill {
+    transition: none;
+  }
+  .user-item:hover {
+    transform: none;
+  }
+}
 </style>

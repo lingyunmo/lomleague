@@ -1,12 +1,11 @@
 <template>
-  <section class="home-container">
+  <section ref="scene" class="home-container" aria-labelledby="anniversary-events">
     <div class="ambient-light blue"></div>
     <div class="ambient-light purple"></div>
 
     <div class="content-wrapper">
-
       <div class="header-section">
-        <h1 class="main-title">活动列表 <span class="highlight" lang="en">Events</span></h1>
+        <h1 id="anniversary-events" class="main-title">活动列表 <span class="highlight" lang="en">Events</span></h1>
       </div>
 
       <div v-if="activities.length === 0" class="empty-state">
@@ -14,15 +13,23 @@
         <p>暂无活动安排，敬请期待...</p>
       </div>
 
-      <div v-else class="carousel-stage">
+      <div
+        v-else
+        class="carousel-stage"
+        :data-direction="direction"
+        @pointerenter="if ($event.pointerType === 'mouse') pointerInside = true;"
+        @pointerleave="pointerInside = false"
+        @focusin="focusInside = true"
+        @focusout="focusInside = $event.currentTarget.contains($event.relatedTarget)"
+      >
         <div class="carousel-container">
           <div
-              v-for="(activity, index) in activities"
-              :key="activity.id"
-              class="activity-card"
-              :class="{ 'is-active': index === currentIndex }"
-              :style="getCardStyle(index)"
-              @click="handleClick(index)"
+            v-for="(activity, index) in activities"
+            :key="activity.id"
+            class="activity-card"
+            :class="{ 'is-active': index === currentIndex }"
+            :style="getCardStyle(index)"
+            :inert="index !== currentIndex ? '' : undefined"
           >
             <div class="card-left">
               <img :src="getImageUrl(activity.image)" :alt="activity.name" loading="lazy" />
@@ -55,22 +62,41 @@
               </div>
 
               <div class="card-footer">
-                <button class="detail-btn">
-                  查看详情 <ArrowRight :size="16" />
-                </button>
+                <button class="detail-btn">查看详情 <ArrowRight :size="16" /></button>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="indicators">
-          <div
-              v-for="(item, index) in activities"
-              :key="'indicator-' + index"
-              class="dot"
-              :class="{ active: currentIndex === index }"
-              @click="handleDotClick(index)"
-          ></div>
+        <div v-if="activities.length > 1" class="indicators" role="group" aria-label="活动切换">
+          <button class="carousel-control" type="button" aria-label="上一项活动" @click="step(-1)">
+            <ChevronLeft :size="21" aria-hidden="true" />
+          </button>
+          <button
+            v-for="(item, index) in activities"
+            :key="item.id"
+            type="button"
+            class="dot"
+            :class="{ active: currentIndex === index }"
+            :aria-label="item.name"
+            :aria-current="currentIndex === index ? 'true' : undefined"
+            @click="setCurrentIndex(index)"
+          >
+            <span aria-hidden="true"><i v-if="currentIndex === index && canPlay" /></span>
+          </button>
+          <button class="carousel-control" type="button" aria-label="下一项活动" @click="step(1)">
+            <ChevronRight :size="21" aria-hidden="true" />
+          </button>
+          <button
+            v-if="!reduced"
+            class="carousel-control"
+            type="button"
+            :aria-label="autoplay ? '暂停自动切换' : '开启自动切换'"
+            @click="autoplay = !autoplay"
+          >
+            <Pause v-if="autoplay" :size="17" aria-hidden="true" />
+            <Play v-else :size="17" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
@@ -78,92 +104,145 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import DOMPurify from 'dompurify'
-import api from '../api/api.js'
-import { Calendar, Clock, Inbox, ArrowRight } from 'lucide-vue-next'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
+import DOMPurify from 'dompurify';
+import api from '../api/api.js';
+import { Calendar, Clock, Inbox, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-vue-next';
 
-const activities = ref([])
-const currentIndex = ref(0)
-let autoPlayTimer = null
+const scene = ref(null);
+const activities = ref([]);
+const currentIndex = ref(0);
+const direction = ref('next');
+const autoplay = ref(true);
+const reduced = ref(false);
+const inView = ref(false);
+const tabVisible = ref(true);
+const pointerInside = ref(false);
+const focusInside = ref(false);
+const canPlay = computed(
+  () =>
+    autoplay.value &&
+    !reduced.value &&
+    inView.value &&
+    tabVisible.value &&
+    !pointerInside.value &&
+    !focusInside.value &&
+    activities.value.length > 1,
+);
+let observer, preference;
+let mounted = false;
 
 // --- 数据获取 ---
-const sanitizeDescription = (description) => DOMPurify.sanitize(description || '')
+const sanitizeDescription = (description) => DOMPurify.sanitize(description || '');
 const fetchActivities = async () => {
   try {
-    const { data } = await api.get('/activities')
-    activities.value = data
-    if (data.length > 1) startAutoPlay()
+    const { data } = await api.get('/activities');
+    if (mounted) activities.value = Array.isArray(data) ? data : [];
   } catch {
-    activities.value = []
+    if (mounted) activities.value = [];
   }
-}
+};
 
 // --- 3D 核心逻辑 (宽屏适配版) ---
 const getCardStyle = (index) => {
-  const total = activities.value.length
-  if (total === 0) return {}
+  const total = activities.value.length;
+  if (total === 0) return {};
 
-  let diff = index - currentIndex.value
-  if (diff > total / 2) diff -= total
-  if (diff < -total / 2) diff += total
+  let diff = index - currentIndex.value;
+  if (diff > total / 2) diff -= total;
+  if (diff < -total / 2) diff += total;
 
   // 参数调整：让卡片散得更开，避免宽卡片重叠
-  const rotateY = diff * 35 // 增加旋转角度
-  const translateZ = diff === 0 ? 400 : -100
-  const scale = diff === 0 ? 1 : 0.85
-  const opacity = diff === 0 ? 1 : Math.max(0.1, 1 - Math.abs(diff) * 0.3)
-  const zIndex = diff === 0 ? 100 : 50 - Math.abs(diff)
-  const blur = diff === 0 ? 0 : Math.min(10, Math.abs(diff) * 5)
-
-  // 核心：横向位移，让未选中的卡片往两边跑，不要挡住中间
-  const translateX = diff * 180
-
-  const isVisible = Math.abs(diff) <= 2
+  const distance = Math.abs(diff);
+  const offset = Math.max(-2, Math.min(diff, 2));
+  const rotateY = offset * -27;
+  const scale = diff === 0 ? 1 : 0.89 - Math.min(distance - 1, 1) * 0.09;
+  const opacity = diff === 0 ? 1 : distance === 1 ? 0.68 : 0.32;
+  const zIndex = diff === 0 ? 100 : 50 - Math.abs(diff);
+  const depth = diff === 0 ? 'var(--carousel-front-depth)' : `${-120 * Math.abs(offset)}px`;
+  const isVisible = distance <= 2;
 
   return {
-    transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+    transform: `translate3d(calc(var(--carousel-offset) * ${offset}), ${Math.abs(offset) * 12}px, ${depth}) rotateY(${rotateY}deg) scale(${scale})`,
     opacity: isVisible ? opacity : 0,
-    zIndex: zIndex,
-    filter: `blur(${blur}px)`,
+    zIndex,
     visibility: isVisible ? 'visible' : 'hidden',
-    pointerEvents: diff === 0 ? 'auto' : 'none'
-  }
-}
+  };
+};
 
 // --- 工具函数 ---
-const getImageUrl = (path) => '/anniversary-assets/' + (/^[0-9]+\.png$/.test(path) ? path : '4.png')
-const formatTime = (ts) => new Date(ts).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+const getImageUrl = (path) => '/anniversary-assets/' + (/^[0-9]+\.png$/.test(path) ? path : '4.png');
+const formatTime = (ts) =>
+  new Date(ts).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const formatDuration = (activity) => {
-  const start = new Date(activity.start_time)
-  const now = new Date()
-  if (now < start) return '即将开始'
-  if (now > new Date(activity.end_time)) return '已结束'
-  return '进行中'
-}
+  const start = new Date(activity.start_time);
+  const now = new Date();
+  if (now < start) return '即将开始';
+  if (now > new Date(activity.end_time)) return '已结束';
+  return '进行中';
+};
 const getActivityStatusText = (act) => {
-  const now = new Date(); if (now < new Date(act.start_time)) return '未开始'; if (now > new Date(act.end_time)) return '已结束'; return '进行中';
-}
+  const now = new Date();
+  if (now < new Date(act.start_time)) return '未开始';
+  if (now > new Date(act.end_time)) return '已结束';
+  return '进行中';
+};
 const getStatusClass = (act) => {
-  const now = new Date(); if (now < new Date(act.start_time)) return 'status-upcoming'; if (now > new Date(act.end_time)) return 'status-ended'; return 'status-ongoing';
-}
+  const now = new Date();
+  if (now < new Date(act.start_time)) return 'status-upcoming';
+  if (now > new Date(act.end_time)) return 'status-ended';
+  return 'status-ongoing';
+};
 
 // --- 交互 ---
-const handleClick = (index) => { if (currentIndex.value !== index) setCurrentIndex(index); }
-const handleDotClick = (index) => setCurrentIndex(index)
-const setCurrentIndex = (index) => {
-  currentIndex.value = index
-  if (autoPlayTimer) { clearInterval(autoPlayTimer); startAutoPlay(); }
+const setCurrentIndex = (index, moving = index < currentIndex.value ? 'previous' : 'next') => {
+  if (currentIndex.value === index) return;
+  direction.value = moving;
+  currentIndex.value = index;
+};
+function step(delta) {
+  const length = activities.value.length;
+  if (length < 2) return;
+  setCurrentIndex((currentIndex.value + delta + length) % length, delta < 0 ? 'previous' : 'next');
 }
-const startAutoPlay = () => {
-  if (autoPlayTimer) clearInterval(autoPlayTimer)
-  autoPlayTimer = setInterval(() => {
-    currentIndex.value = (currentIndex.value + 1) % activities.value.length
-  }, 6000)
-}
+watch([canPlay, currentIndex], ([playing], _, cleanup) => {
+  if (!playing) return;
+  const timer = setTimeout(() => step(1), 6000);
+  cleanup(() => clearTimeout(timer));
+});
+const syncMotion = () => {
+  reduced.value = !!preference?.matches;
+};
+const syncVisibility = () => {
+  tabVisible.value = !document.hidden;
+};
 
-onMounted(fetchActivities)
-onUnmounted(() => clearInterval(autoPlayTimer))
+onMounted(() => {
+  mounted = true;
+  preference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  preference?.addEventListener('change', syncMotion);
+  syncMotion();
+  syncVisibility();
+  document.addEventListener('visibilitychange', syncVisibility);
+  if (typeof IntersectionObserver === 'function') {
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (mounted) inView.value = entry.isIntersecting;
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(scene.value);
+  } else {
+    inView.value = true;
+  }
+  void fetchActivities();
+});
+onUnmounted(() => {
+  mounted = false;
+  observer?.disconnect();
+  preference?.removeEventListener('change', syncMotion);
+  document.removeEventListener('visibilitychange', syncVisibility);
+});
 </script>
 
 <style scoped>
@@ -184,8 +263,20 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   opacity: 0.2; /* 稍微调低透明度，不要抢戏 */
   pointer-events: none;
 }
-.blue { width: 800px; height: 800px; background: #3b82f6; top: -200px; left: -10%; }
-.purple { width: 600px; height: 600px; background: #ec4899; bottom: -100px; right: -5%; }
+.blue {
+  width: 800px;
+  height: 800px;
+  background: #3b82f6;
+  top: -200px;
+  left: -10%;
+}
+.purple {
+  width: 600px;
+  height: 600px;
+  background: #ec4899;
+  bottom: -100px;
+  right: -5%;
+}
 
 /* 2. 内容容器 - 彻底去容器化 */
 .content-wrapper {
@@ -208,7 +299,7 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   color: #fff;
   letter-spacing: 2px;
   margin: 0;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.5); /* 文字发光 */
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); /* 文字发光 */
 }
 
 .highlight {
@@ -221,32 +312,52 @@ onUnmounted(() => clearInterval(autoPlayTimer))
 }
 
 .header-section {
-  animation: anniversary-title-in 450ms ease-out both;
+  animation: anniversary-title-in 650ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
 }
 @keyframes anniversary-title-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-section { animation: none; }
-  .activity-card, .dot { transition: none !important; }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 3. 舞台与卡片 */
 .carousel-stage {
-  height: 500px;
-  perspective: 1500px; /* 更深的透视感 */
+  --carousel-offset: clamp(150px, 18vw, 270px);
+  --carousel-front-depth: 275px;
+  --carousel-card-width: min(760px, calc(80vw - 32px));
+  --card-ease: cubic-bezier(0.22, 0.72, 0.16, 1);
+  perspective: 1500px;
   position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
+}
+.carousel-stage[data-direction='next'] {
+  --card-entry-x: 20px;
+}
+.carousel-stage[data-direction='previous'] {
+  --card-entry-x: -20px;
 }
 
 .carousel-container {
   width: 100%;
-  height: 100%;
+  height: 500px;
   position: relative;
   transform-style: preserve-3d;
+  animation: anniversary-deck-in 850ms var(--card-ease) both;
+}
+@keyframes anniversary-deck-in {
+  from {
+    transform: translateY(24px) translateZ(-140px) rotateX(5deg);
+  }
+  to {
+    transform: translateY(0) translateZ(0) rotateX(0);
+  }
 }
 
 /* 核心卡片样式 */
@@ -256,9 +367,9 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   top: 50%;
 
   /* 宽屏卡片尺寸 */
-  width: 760px;
+  width: var(--carousel-card-width);
   height: 420px;
-  margin-left: -380px; /* 居中修正 */
+  margin-left: calc(var(--carousel-card-width) / -2);
   margin-top: -210px;
 
   /* 玻璃拟态深色背景 */
@@ -267,11 +378,47 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
   overflow: hidden;
-  transition: all 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 40px 80px rgba(0,0,0,0.6); /* 更强的阴影，增加悬浮感 */
+  transition:
+    transform 820ms var(--card-ease),
+    opacity 560ms ease,
+    border-color 400ms ease,
+    visibility 560ms;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6); /* 更强的阴影，增加悬浮感 */
 
   display: flex;
   flex-direction: row;
+}
+.activity-card.is-active {
+  border-color: color-mix(in srgb, var(--color-brand-primary) 42%, transparent);
+}
+.is-active .card-header-group,
+.is-active .rich-content-wrapper,
+.is-active .status-badge {
+  animation: anniversary-card-in 560ms var(--card-ease) both;
+}
+.is-active .card-header-group {
+  animation-delay: 125ms;
+}
+.is-active .rich-content-wrapper {
+  animation-delay: 200ms;
+}
+.is-active .status-badge {
+  animation-delay: 100ms;
+}
+@keyframes anniversary-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--card-entry-x, 20px), 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.activity-card:focus-within .card-header-group,
+.activity-card:focus-within .rich-content-wrapper,
+.activity-card:focus-within .status-badge {
+  animation: none;
 }
 
 /* 左侧：图片 */
@@ -286,12 +433,14 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s ease;
+  transition:
+    transform 900ms var(--card-ease),
+    opacity 600ms ease;
   opacity: 0.9;
 }
 
 .is-active .card-left img {
-  transform: scale(1.05);
+  transform: scale(1.1);
   opacity: 1;
 }
 
@@ -311,12 +460,18 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   font-weight: 700;
   color: white;
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   z-index: 2;
 }
-.status-ongoing { background: #10b981; }
-.status-upcoming { background: #8b5cf6; }
-.status-ended { background: #6b7280; }
+.status-ongoing {
+  background: #10b981;
+}
+.status-upcoming {
+  background: #8b5cf6;
+}
+.status-ended {
+  background: #6b7280;
+}
 
 /* 右侧：内容 */
 .card-right {
@@ -340,7 +495,7 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   gap: 12px;
   margin-bottom: 20px;
   padding-bottom: 20px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .meta-item {
@@ -351,7 +506,9 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   color: #9ca3af;
 }
 
-.meta-divider { color: #374151; }
+.meta-divider {
+  color: #374151;
+}
 
 /* 富文本区域 */
 .rich-content-wrapper {
@@ -368,17 +525,41 @@ onUnmounted(() => clearInterval(autoPlayTimer))
 }
 
 /* 样式穿透 */
-:deep(.rich-text p) { margin-bottom: 10px; }
-:deep(.rich-text strong) { color: #fff; font-weight: 600; }
-:deep(.rich-text ul) { padding-left: 20px; margin-bottom: 10px; color: #9ca3af; }
-:deep(.rich-text li) { margin-bottom: 4px; }
-:deep(.rich-text a) { color: #3b82f6; text-decoration: none; border-bottom: 1px dashed #3b82f6; }
+:deep(.rich-text p) {
+  margin-bottom: 10px;
+}
+:deep(.rich-text strong) {
+  color: #fff;
+  font-weight: 600;
+}
+:deep(.rich-text ul) {
+  padding-left: 20px;
+  margin-bottom: 10px;
+  color: #9ca3af;
+}
+:deep(.rich-text li) {
+  margin-bottom: 4px;
+}
+:deep(.rich-text a) {
+  color: #3b82f6;
+  text-decoration: none;
+  border-bottom: 1px dashed #3b82f6;
+}
 
 /* 自定义滚动条 */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
 
 /* 底部按钮 */
 .card-footer {
@@ -411,36 +592,131 @@ onUnmounted(() => clearInterval(autoPlayTimer))
 
 /* 指示器 */
 .indicators {
-  position: absolute;
-  bottom: -60px;
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 4px;
+  margin-top: 10px;
+  position: relative;
 }
+.carousel-control,
 .dot {
-  width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.15); cursor: pointer; transition: all 0.4s;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease;
 }
-.dot.active { width: 32px; border-radius: 4px; background: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); }
+.carousel-control:hover,
+.dot:hover {
+  background-color: #ffffff10;
+}
+.carousel-control:focus-visible,
+.dot:focus-visible {
+  outline: 2px solid #a5cfff;
+  outline-offset: 2px;
+}
+.dot span {
+  width: 9px;
+  height: 6px;
+  background: #ffffff46;
+  border-radius: 4px;
+  overflow: hidden;
+  transition:
+    width 420ms var(--card-ease),
+    background-color 220ms ease;
+}
+.dot.active span {
+  width: 31px;
+  background: color-mix(in srgb, var(--color-brand-primary) 56%, white 10%);
+}
+.dot i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #fff;
+  transform-origin: left;
+  animation: anniversary-countdown 6s linear both;
+}
+@keyframes anniversary-countdown {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-section,
+  .carousel-container,
+  .is-active .card-header-group,
+  .is-active .rich-content-wrapper,
+  .is-active .status-badge,
+  .dot i {
+    animation: none;
+  }
+  .activity-card,
+  .card-left img,
+  .carousel-control,
+  .dot,
+  .dot span,
+  .detail-btn {
+    transition: none;
+  }
+  .detail-btn:hover {
+    transform: none;
+  }
+}
 
 /* 空状态 */
-.empty-state { text-align: center; color: #6b7280; padding: 120px 0; }
-.empty-icon { margin-bottom: 16px; opacity: 0.5; }
+.empty-state {
+  text-align: center;
+  color: #6b7280;
+  padding: 120px 0;
+}
+.empty-icon {
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
 
 /* 移动端适配 (竖屏) */
 @media (max-width: 900px) {
-  .carousel-stage { height: 600px; }
+  .carousel-stage {
+    --carousel-offset: clamp(90px, 24vw, 150px);
+    --carousel-front-depth: 40px;
+    --carousel-card-width: min(320px, calc(100vw - 48px));
+  }
+  .carousel-container {
+    height: 580px;
+  }
 
   .activity-card {
     flex-direction: column;
-    width: min(320px, calc(100vw - 40px));
     height: 540px;
-    margin-left: max(-160px, calc(20px - 50vw));
     margin-top: -270px;
   }
 
-  .card-left { width: 100%; height: 220px; }
-  .card-right { width: 100%; height: 320px; padding: 20px; }
-  .main-title { font-size: 2.2rem; }
+  .card-left {
+    width: 100%;
+    height: 220px;
+  }
+  .card-right {
+    width: 100%;
+    height: 320px;
+    padding: 20px;
+  }
+  .main-title {
+    font-size: 2.2rem;
+  }
 }
 </style>

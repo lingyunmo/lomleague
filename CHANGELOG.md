@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.31 — 2026-12-09
+
+- Give the anniversary event cards a deeper carousel, staggered active-card motion and a timed progress indicator. Add accessible carousel controls and pause offscreen, on focus/hover and for reduced motion. Reveal the ranking, lottery and milestone panels on scroll, and animate live rank changes.
+
 ## 2.0.30 — 2026-12-09
 
 - Restore the eleventh anniversary's own navigation, original emblem and full-width activity stage. Align rankings, lottery and rewards without the rounded outer panel. Preserve the integrated account and activity services and the shared footer.

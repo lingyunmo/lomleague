@@ -21,19 +21,16 @@
     <div v-else class="map-content">
       <div class="progress-section">
         <div class="progress-track">
-          <div
-              class="progress-fill"
-              :style="{ width: progressPercentage + '%' }"
-          >
+          <div class="progress-fill" :style="{ width: progressPercentage + '%' }">
             <div class="progress-glow"></div>
           </div>
 
           <div
-              v-for="(milestone, index) in milestones"
-              :key="index"
-              class="milestone-node"
-              :class="{ 'unlocked': participantCount >= milestone.target }"
-              :style="{ left: milestone.position }"
+            v-for="(milestone, index) in milestones"
+            :key="index"
+            class="milestone-node"
+            :class="{ unlocked: participantCount >= milestone.target }"
+            :style="{ left: milestone.position, '--milestone-delay': `${Math.min(index, 5) * 75}ms` }"
           >
             <div class="node-icon-wrapper">
               <template v-if="participantCount >= milestone.target">
@@ -64,10 +61,11 @@
 
       <div class="rewards-grid">
         <div
-            v-for="(milestone, index) in milestones"
-            :key="index"
-            class="reward-card"
-            :class="{ 'is-unlocked': participantCount >= milestone.target }"
+          v-for="(milestone, index) in milestones"
+          :key="index"
+          class="reward-card"
+          :class="{ 'is-unlocked': participantCount >= milestone.target }"
+          :style="{ '--milestone-delay': `${Math.min(index, 5) * 70}ms` }"
         >
           <div class="card-top">
             <span class="target-badge">{{ milestone.target }}人达成</span>
@@ -94,30 +92,62 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from '../api/api.js'
-import { Target, Users, TrendingUp, Lock, Unlock, Gift, CheckCircle2, Loader2, AlertTriangle } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue';
+import api from '../api/api.js';
+import { Target, Users, TrendingUp, Lock, Unlock, Gift, CheckCircle2, Loader2, AlertTriangle } from 'lucide-vue-next';
 
-const props = defineProps({ rankings: Array, loading: Boolean, error: String })
-const milestones = ref([])
-const milestoneError = ref('')
-const error = computed(() => props.error || milestoneError.value)
-const participantCount = computed(() => props.rankings.filter(user => user.score > 0).length)
+const props = defineProps({ rankings: Array, loading: Boolean, error: String });
+const milestones = ref([]);
+const milestoneError = ref('');
+const error = computed(() => props.error || milestoneError.value);
+const participantCount = computed(() => props.rankings.filter((user) => user.score > 0).length);
 const progressPercentage = computed(() => {
-  const maxTarget = milestones.value.at(-1)?.target || 1
-  return Math.min(participantCount.value / maxTarget * 100, 100)
-})
+  const maxTarget = milestones.value.at(-1)?.target || 1;
+  return Math.min((participantCount.value / maxTarget) * 100, 100);
+});
 onMounted(async () => {
   try {
-    const res = await api.get('/milestones')
-    milestones.value = res.data
+    const res = await api.get('/milestones');
+    milestones.value = res.data;
   } catch {
-    milestoneError.value = '里程碑暂时无法读取'
+    milestoneError.value = '里程碑暂时无法读取';
   }
-})
+});
 </script>
 
 <style scoped>
+.anniversary-reveal-reward:not(.reveal-pending) .node-icon-wrapper {
+  animation: milestone-pop 580ms cubic-bezier(0.24, 0.85, 0.38, 1.18) calc(170ms + var(--milestone-delay)) both;
+}
+.anniversary-reveal-reward:not(.reveal-pending) .reward-card {
+  animation: milestone-card-in 620ms cubic-bezier(0.22, 0.72, 0.16, 1) calc(230ms + var(--milestone-delay)) both;
+}
+@keyframes milestone-pop {
+  from {
+    opacity: 0;
+    scale: 0.68;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes milestone-card-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anniversary-reveal-reward:not(.reveal-pending) .node-icon-wrapper,
+  .anniversary-reveal-reward:not(.reveal-pending) .reward-card {
+    animation: none;
+  }
+}
 /* 1. 外层容器 */
 .reward-map-card {
   background: rgba(20, 22, 26, 0.6);
@@ -143,7 +173,10 @@ onMounted(async () => {
   margin-bottom: 6px;
 }
 
-.header-icon { color: #10b981; filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.5)); }
+.header-icon {
+  color: #10b981;
+  filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.5));
+}
 
 h2 {
   margin: 0;
@@ -153,7 +186,11 @@ h2 {
   letter-spacing: 1px;
 }
 
-.subtitle { font-size: 1rem; color: #9ca3af; margin-left: 40px; }
+.subtitle {
+  font-size: 1rem;
+  color: #9ca3af;
+  margin-left: 40px;
+}
 
 /* 2. 进度条区域 */
 .progress-section {
@@ -178,7 +215,10 @@ h2 {
 
 .progress-glow {
   position: absolute;
-  top: 0; right: 0; bottom: 0; width: 20px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 20px;
   background: #fff;
   filter: blur(5px);
   opacity: 0.6;
@@ -246,9 +286,20 @@ h2 {
   color: #d1d5db;
 }
 
-.status-icon { color: #10b981; }
-.highlight-num { font-size: 1.4rem; font-weight: 700; color: #fff; font-family: monospace; }
-.status-divider { width: 1px; height: 24px; background: rgba(255,255,255,0.1); }
+.status-icon {
+  color: #10b981;
+}
+.highlight-num {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  font-family: monospace;
+}
+.status-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+}
 
 /* 4. 奖励卡片网格 */
 .rewards-grid {
@@ -284,20 +335,26 @@ h2 {
   align-items: center;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .target-badge {
-  font-size: 0.9rem; font-weight: 700; color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
 }
 
 .status-text {
   font-size: 0.75rem;
-  display: flex; align-items: center; gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: #9ca3af;
 }
 
-.is-unlocked .status-text { color: #10b981; }
+.is-unlocked .status-text {
+  color: #10b981;
+}
 
 /* 奖励列表 */
 .reward-list {
@@ -317,7 +374,9 @@ h2 {
   gap: 6px;
 }
 
-.list-icon { color: #fbbf24; }
+.list-icon {
+  color: #fbbf24;
+}
 
 /* 未解锁遮罩 */
 .locked-overlay {
@@ -332,28 +391,65 @@ h2 {
   transition: opacity 0.5s;
 }
 
-.overlay-lock { color: #6b7280; opacity: 0.8; }
+.overlay-lock {
+  color: #6b7280;
+  opacity: 0.8;
+}
 
-.is-unlocked .locked-overlay { opacity: 0; pointer-events: none; }
+.is-unlocked .locked-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* 加载状态 */
 .state-box {
   padding: 60px 0;
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   color: #6b7280;
 }
-.spin { animation: spin 1s linear infinite; }
-.error { color: #ef4444; }
+.spin {
+  animation: spin 1s linear infinite;
+}
+.error {
+  color: #ef4444;
+}
 
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* 响应式 */
 @media (max-width: 900px) {
-  .rewards-grid { grid-template-columns: 1fr 1fr; }
+  .rewards-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 @media (max-width: 600px) {
-  .rewards-grid { grid-template-columns: 1fr; }
-  .status-banner { flex-direction: column; gap: 10px; }
-  .status-divider { display: none; }
+  .rewards-grid {
+    grid-template-columns: 1fr;
+  }
+  .status-banner {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .status-divider {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill,
+  .node-icon-wrapper,
+  .reward-card,
+  .locked-overlay {
+    transition: none;
+  }
+  .reward-card:hover {
+    transform: none;
+  }
 }
 </style>
