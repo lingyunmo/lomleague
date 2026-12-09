@@ -45,7 +45,9 @@
           </div>
           <div class="workspace-symbol" aria-hidden="true">▥</div>
           <h3>Minecraft 服务器</h3>
-          <p>Java Edition<span v-if="server.version"> · {{ server.version }}</span></p>
+          <p>
+            Java Edition<span v-if="server.version"> · {{ server.version }}</span>
+          </p>
           <div v-if="server.online === true" class="server-population">
             {{ server.players?.online ?? '—' }} / {{ server.players?.max ?? '—' }} 玩家<span v-if="server.stale">
               · 上次查询</span
@@ -309,6 +311,9 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: translateY(28px);
 }
+.portal[data-motion='on'] [data-reveal]:focus-within {
+  transition: none;
+}
 .portal.motion-paused *,
 .portal.motion-paused *::before,
 .portal.motion-paused *::after,
@@ -423,6 +428,9 @@ h1 {
   animation: title-arrive 1050ms var(--motion-ease) both;
   animation-delay: calc(var(--enter-step) * 110ms);
 }
+.portal[data-motion='on'] .hero-title-accent .hero-line-text {
+  animation-name: accent-arrive;
+}
 .portal[data-motion='on'] .hero-enter {
   animation: copy-arrive 850ms var(--motion-ease) both;
   animation-delay: calc(var(--enter-step) * 110ms);
@@ -434,6 +442,16 @@ h1 {
   }
   to {
     transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes accent-arrive {
+  from {
+    transform: translate(24px, 104%) skewY(3deg);
+    opacity: 0;
+  }
+  to {
+    transform: translate(0, 0) skewY(0);
     opacity: 1;
   }
 }
@@ -456,6 +474,9 @@ h1 {
   display: flex;
   gap: 12px;
   margin-top: 30px;
+}
+.portal[data-motion='on'] .hero-actions:focus-within {
+  animation: none;
 }
 .portal-button {
   display: flex;
@@ -578,9 +599,19 @@ h1 {
 .workspace-card:focus-within::before {
   opacity: 1;
 }
+.portal[data-motion='on'] .workspace-card.reveal-pending {
+  transform: perspective(1050px) translateY(46px) rotateX(9deg) scale(0.965);
+  transform-origin: center bottom;
+}
+.portal[data-motion='on'] .community-card.reveal-pending {
+  transform: perspective(1050px) translateY(40px) rotateY(-7deg) scale(0.965);
+}
+.portal[data-motion='on'] .member-card.reveal-pending {
+  transform: perspective(1050px) translateY(42px) rotateY(7deg) scale(0.965);
+}
 .portal[data-motion='on'] .workspace-card.depth-active:not(.reveal-pending) {
-  transform: perspective(1000px) rotateX(calc(var(--depth-y, 0) * -1.5deg)) rotateY(calc(var(--depth-x, 0) * 1.5deg))
-    translateY(-4px);
+  transform: perspective(1000px) rotateX(calc(var(--depth-y, 0) * -3deg)) rotateY(calc(var(--depth-x, 0) * 3deg))
+    translateY(-6px);
   transition-duration: 180ms;
   transition-delay: 0ms;
 }
@@ -617,6 +648,8 @@ h1 {
     monospace;
   margin: 25px 0 16px;
   color: var(--color-portal-accent);
+  transform: translate(calc(var(--depth-x, 0) * 7px), calc(var(--depth-y, 0) * 5px));
+  transition: transform 300ms var(--motion-ease);
 }
 .community-card .workspace-symbol {
   color: var(--color-brand-secondary);
@@ -897,6 +930,9 @@ h1 {
   }
   .portal .reveal-pending {
     opacity: 1;
+    transform: none;
+  }
+  .portal[data-motion='on'] .workspace-card.reveal-pending {
     transform: none;
   }
 }

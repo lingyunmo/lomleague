@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.32 — 2026-12-09
+
+- Give the homepage's Minecraft island a layered 3D entrance, strengthen scroll reveals and pointer depth, and stagger archive cards on category and search changes. Add brief entrances on public content navigation while keeping query changes and keyboard focus immediate.
+
 ## 2.0.31 — 2026-12-09
 
 - Give the anniversary event cards a deeper carousel, staggered active-card motion and a timed progress indicator. Add accessible carousel controls and pause offscreen, on focus/hover and for reduced motion. Reveal the ranking, lottery and milestone panels on scroll, and animate live rank changes.

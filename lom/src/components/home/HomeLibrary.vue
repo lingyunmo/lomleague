@@ -29,13 +29,14 @@
       @leave-cancelled="prepareEnter"
     >
       <a
-        v-for="item in results"
+        v-for="(item, index) in results"
         :key="item.id"
         :href="item.url"
         target="_blank"
         rel="noopener noreferrer"
         class="archive-card"
         :class="`archive-${item.kind}`"
+        :style="{ '--archive-step': Math.min(index, 5) }"
       >
         <div class="archive-art" data-depth>
           <span class="archive-glyph" aria-hidden="true">{{ item.glyph }}</span
@@ -250,21 +251,34 @@ input {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
-.archive-change-move,
-.archive-change-enter-active,
-.archive-change-leave-active {
-  transition:
-    transform 450ms var(--motion-ease, ease),
-    opacity 300ms;
+.archive-change-move {
+  transition: transform 620ms var(--motion-ease, ease);
 }
-.archive-change-enter-from,
+.archive-change-enter-active {
+  transition:
+    transform 620ms var(--motion-ease, ease),
+    opacity 360ms ease;
+  transition-delay: calc(var(--archive-step, 0) * 45ms);
+}
+.archive-change-enter-from {
+  opacity: 0;
+  transform: perspective(900px) translateY(30px) rotateX(8deg) scale(0.94);
+}
 .archive-change-leave-to {
   opacity: 0;
-  transform: translateY(14px) scale(0.97);
+  transform: translateY(-10px) scale(0.96);
 }
 .archive-change-leave-active {
   position: absolute;
   pointer-events: none;
+  transition:
+    opacity 210ms ease,
+    transform 260ms var(--motion-ease, ease);
+}
+.archive-change-enter-active:focus-within {
+  transition: none;
+  opacity: 1;
+  transform: none;
 }
 .archive-card {
   color: inherit;

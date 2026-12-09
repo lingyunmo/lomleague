@@ -32,6 +32,9 @@ describe('homepage motion and appearance contracts', () => {
     expect(result.errors).toEqual([]);
     expect(result.code).toContain(".portal[data-motion='on'] .world-block[data-v-motion-check]");
     expect(result.code).toContain(".portal[data-motion='on'] .world-detail[data-v-motion-check]");
+    expect(result.code).toContain(".portal[data-motion='on'] .world-scene[data-v-motion-check]");
+    expect(result.code).toContain(".portal[data-motion='on'] .world-grid-plane[data-v-motion-check]");
+    expect(result.code).toContain('animation: world-stage-in-motion-check');
     expect(result.code).not.toMatch(/\.portal\[data-motion='on'\]\s*\{/);
   });
   it('retains glass globals and theme-colored lighting with explicit motion fallbacks', () => {

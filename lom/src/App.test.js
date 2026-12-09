@@ -14,7 +14,7 @@ import {
 } from 'naive-ui';
 const calls = vi.hoisted(() => ({ fetchUser: vi.fn(), fetchAchievements: vi.fn(), logout: vi.fn() }));
 vi.mock('./stores/authStore.js', () => ({ useAuthStore: () => calls }));
-const activeRoute = reactive({ name: 'Main', meta: {} });
+const activeRoute = reactive({ name: 'Main', meta: {}, params: {}, query: {} });
 vi.mock('vue-router', async (original) => ({
   ...(await original()),
   useRoute: () => activeRoute,
@@ -34,6 +34,9 @@ afterEach(() => {
   darkMode.value = false;
   activeRoute.name = 'Main';
   activeRoute.meta = {};
+  activeRoute.params = {};
+  activeRoute.query = {};
+  vi.unstubAllGlobals();
 });
 function fixture() {
   const screen = defineComponent({
@@ -51,6 +54,35 @@ function fixture() {
     },
   });
 }
+it('animates content navigation without replaying on query changes or retaining motion after focus', async () => {
+  const preference = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => preference),
+  );
+  fixture();
+  const content = wrapper.get('main');
+  const cancel = vi.fn();
+  const animate = vi.fn(() => ({ cancel }));
+  content.element.animate = animate;
+  activeRoute.name = 'Forums';
+  await wrapper.vm.$nextTick();
+  expect(animate).toHaveBeenCalledTimes(1);
+  activeRoute.query = { page: '2' };
+  await wrapper.vm.$nextTick();
+  expect(animate).toHaveBeenCalledTimes(1);
+  await content.trigger('focusin');
+  expect(cancel).toHaveBeenCalledOnce();
+  activeRoute.name = 'Forum';
+  activeRoute.params = { id: '1' };
+  await wrapper.vm.$nextTick();
+  expect(animate).toHaveBeenCalledTimes(2);
+  preference.matches = true;
+  activeRoute.params = { id: '2' };
+  await wrapper.vm.$nextTick();
+  expect(animate).toHaveBeenCalledTimes(2);
+  expect(cancel).toHaveBeenCalledTimes(2);
+});
 it('replaces the main navbar on anniversary routes and keeps the common footer and appearance controls', async () => {
   fixture();
   expect(wrapper.find('[aria-label="主导航"]').exists()).toBe(true);

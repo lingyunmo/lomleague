@@ -17,7 +17,7 @@
         </radialGradient>
       </defs>
       <ellipse class="world-glow" data-ambient cx="330" cy="310" rx="290" ry="220" fill="url(#world-light)" />
-      <path d="M20 345 325 170 625 345 325 520Z" fill="url(#world-grid)" opacity=".4" />
+      <path class="world-grid-plane" d="M20 345 325 170 625 345 325 520Z" fill="url(#world-grid)" />
       <g fill="none" stroke="var(--color-brand-primary)" stroke-width="1" opacity=".5">
         <ellipse class="world-orbit" data-ambient cx="325" cy="345" rx="268" ry="136" stroke-dasharray="18 240" />
         <ellipse
@@ -33,7 +33,11 @@
       <ellipse cx="335" cy="420" rx="150" ry="35" fill="#000" opacity=".2" />
       <g class="island" data-ambient>
         <g v-for="(block, i) in blocks" :key="i" :transform="`translate(${block.x},${block.y})`">
-          <g class="world-block" data-ambient :style="{ '--build-delay': `${150 + i * 18}ms` }">
+          <g
+            class="world-block"
+            data-ambient
+            :style="{ '--build-delay': `${150 + i * 18}ms`, '--build-x': `${block.entryX}px` }"
+          >
             <path d="M0 0 24 -14 48 0 24 14Z" :fill="block.top" stroke="#131e1a" stroke-width=".7" />
             <path d="M0 0 24 14 24 50 0 36Z" :fill="block.left" stroke="#131e1a" stroke-width=".7" />
             <path d="M24 14 48 0 48 36 24 50Z" :fill="block.right" stroke="#131e1a" stroke-width=".7" />
@@ -83,6 +87,7 @@ for (let row = 0; row < 6; row++) {
     blocks.push({
       x: 285 + (col - row) * 24,
       y: 285 + (col + row) * 14 - (water ? 0 : 12),
+      entryX: (col - row) * 7,
       grass: !water,
       top: water ? '#6fabb7' : ['#a7c872', '#8bb665', '#bad984'][(col + row) % 3],
       left: water ? '#3c6a7a' : '#6c634d',
@@ -108,6 +113,21 @@ svg {
 }
 .depth-active .world-scene {
   transition-duration: 160ms;
+}
+.portal[data-motion='on'] .world-scene {
+  transform-origin: 50% 68%;
+  animation: world-stage-in 1150ms var(--motion-ease) both;
+}
+.world-grid-plane {
+  opacity: 0.4;
+}
+.portal[data-motion='on'] .world-grid-plane {
+  transform-origin: center;
+  animation: world-grid-in 1050ms var(--motion-ease) both;
+}
+.portal[data-motion='on'] .world-label,
+.portal[data-motion='on'] .world-caption {
+  animation: world-label-in 650ms var(--motion-ease) 720ms both;
 }
 .portal[data-motion='on'] .world-block {
   animation: block-build 800ms var(--motion-ease) both;
@@ -147,11 +167,48 @@ svg {
 @keyframes block-build {
   from {
     opacity: 0;
-    transform: translateY(-48px);
+    transform: translate(var(--build-x, 0px), -72px) skewY(-8deg);
+  }
+  72% {
+    transform: translateY(3px) skewY(0deg);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@keyframes world-stage-in {
+  from {
+    opacity: 0.3;
+    scale: 0.8;
+    translate: 0 32px;
+    rotate: 0 1 0 -18deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+    rotate: 0 1 0 0deg;
+  }
+}
+@keyframes world-grid-in {
+  from {
+    opacity: 0;
+    scale: 0.72;
+  }
+  to {
+    opacity: 0.4;
+    scale: 1;
+  }
+}
+@keyframes world-label-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 @keyframes orbit-trace {
@@ -197,6 +254,12 @@ svg {
   .world-scene {
     transform: none;
     transition: none;
+  }
+  .portal[data-motion='on'] .world-scene,
+  .portal[data-motion='on'] .world-grid-plane,
+  .portal[data-motion='on'] .world-label,
+  .portal[data-motion='on'] .world-caption {
+    animation: none;
   }
 }
 </style>
