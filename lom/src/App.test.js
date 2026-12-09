@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, reactive, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import {
   NConfigProvider,
@@ -14,8 +14,13 @@ import {
 } from 'naive-ui';
 const calls = vi.hoisted(() => ({ fetchUser: vi.fn(), fetchAchievements: vi.fn(), logout: vi.fn() }));
 vi.mock('./stores/authStore.js', () => ({ useAuthStore: () => calls }));
-vi.mock('vue-router', () => ({ useRoute: () => ({ meta: {} }), useRouter: () => ({ replace: vi.fn() }) }));
-vi.mock('./components/Navbar.vue', () => ({ default: { template: '<nav />' } }));
+const activeRoute = reactive({ name: 'Main', meta: {} });
+vi.mock('vue-router', async (original) => ({
+  ...(await original()),
+  useRoute: () => activeRoute,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+vi.mock('./components/Navbar.vue', () => ({ default: { template: '<nav aria-label="主导航" />' } }));
 vi.mock('./components/Footer.vue', () => ({ default: { template: '<footer />' } }));
 vi.mock('./components/ThemeSwitcher.vue', () => ({ default: { template: '<aside />' } }));
 vi.mock('./composables/useTheme.js', async () => ({ useTheme: () => ({ darkMode }), naiveThemeOverrides: overrides }));
@@ -27,6 +32,8 @@ afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;
   darkMode.value = false;
+  activeRoute.name = 'Main';
+  activeRoute.meta = {};
 });
 function fixture() {
   const screen = defineComponent({
@@ -40,10 +47,31 @@ function fixture() {
   wrapper = mount(App, {
     global: {
       components: { NConfigProvider, NDialogProvider, NMessageProvider },
-      stubs: { RouterView: screen },
+      stubs: { RouterView: screen, RouterLink: { template: '<a><slot /></a>' } },
     },
   });
 }
+it('replaces the main navbar on anniversary routes and keeps the common footer and appearance controls', async () => {
+  fixture();
+  expect(wrapper.find('[aria-label="主导航"]').exists()).toBe(true);
+  activeRoute.meta = { layout: 'anniversary' };
+  activeRoute.name = 'Anniversary';
+  await wrapper.vm.$nextTick();
+  expect(wrapper.find('[aria-label="主导航"]').exists()).toBe(false);
+  expect(wrapper.get('[aria-label="周年庆导航"]').text()).toContain('联盟主站');
+  expect(wrapper.get('[aria-label="周年庆导航"]').text()).toContain('登录');
+  expect(wrapper.get('.anniversary-brand img').attributes('src')).toBe('/anniversary-assets/logo.svg');
+  expect(wrapper.find('footer').exists()).toBe(true);
+  expect(wrapper.find('aside').exists()).toBe(true);
+  activeRoute.name = 'AnniversaryAdmin';
+  await wrapper.vm.$nextTick();
+  expect(wrapper.get('[aria-label="周年庆导航"]').text()).toContain('周年庆');
+  activeRoute.name = 'Main';
+  activeRoute.meta = {};
+  await wrapper.vm.$nextTick();
+  expect(wrapper.find('[aria-label="主导航"]').exists()).toBe(true);
+  expect(wrapper.find('[aria-label="周年庆导航"]').exists()).toBe(false);
+});
 describe('global Chinese locale with the existing appearance provider', () => {
   it('places dialogs and messages inside the same Chinese locale/theme provider', () => {
     fixture();

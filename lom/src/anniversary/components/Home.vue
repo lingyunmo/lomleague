@@ -1,36 +1,44 @@
 <template>
   <section class="anniversary-page">
-    <header class="anniversary-header">
-      <h1>LOM 周年庆</h1>
-      <n-button v-if="auth.isAdmin" @click="router.push({ name: 'AnniversaryAdmin' })">周年活动管理</n-button>
-    </header>
     <Announcement />
     <Activities />
-    <div class="anniversary-columns">
-      <Leaderboard :rankings="rankings" :loading="loading" :error="error" />
-      <div>
-        <Lottery v-if="profile" :key="auth.user?.id" />
-        <LoginGuide v-else-if="!auth.isLoggedIn" />
-        <n-card v-else title="周年档案">
-          <n-spin :show="profileLoading">
-            <n-alert v-if="profileError" type="error">{{ profileError }}</n-alert>
-            <form class="claim-form" @submit.prevent="claim">
-              <p>输入原周年账号和密码，找回积分和抽奖次数。</p>
-              <n-input v-model:value="username" placeholder="原周年用户名" :input-props="{ autocomplete: 'username' }" />
-              <n-input v-model:value="password" type="password" placeholder="原周年密码" :input-props="{ autocomplete: 'current-password' }" />
-              <n-button attr-type="submit" type="primary" :loading="claiming" :disabled="!username || !password">绑定周年档案</n-button>
-            </form>
-          </n-spin>
-        </n-card>
+    <div class="anniversary-content">
+      <div class="anniversary-columns">
+        <Leaderboard :rankings="rankings" :loading="loading" :error="error" />
+        <div>
+          <Lottery v-if="profile" :key="auth.user?.id" />
+          <LoginGuide v-else-if="!auth.isLoggedIn" />
+          <n-card v-else title="周年档案">
+            <n-spin :show="profileLoading">
+              <n-alert v-if="profileError" type="error">{{ profileError }}</n-alert>
+              <form class="claim-form" @submit.prevent="claim">
+                <p>输入原周年账号和密码，找回积分和抽奖次数。</p>
+                <n-input
+                  v-model:value="username"
+                  placeholder="原周年用户名"
+                  :input-props="{ autocomplete: 'username' }"
+                />
+                <n-input
+                  v-model:value="password"
+                  type="password"
+                  placeholder="原周年密码"
+                  :input-props="{ autocomplete: 'current-password' }"
+                />
+                <n-button attr-type="submit" type="primary" :loading="claiming" :disabled="!username || !password"
+                  >绑定周年档案</n-button
+                >
+              </form>
+            </n-spin>
+          </n-card>
+        </div>
       </div>
+      <Reward :rankings="rankings" :loading="loading" :error="error" />
     </div>
-    <Reward :rankings="rankings" :loading="loading" :error="error" />
   </section>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore.js';
 import api from '../api/api.js';
 import Announcement from './Announcement.vue';
@@ -42,7 +50,6 @@ import Reward from './Reward.vue';
 import '../style.css';
 
 const auth = useAuthStore();
-const router = useRouter();
 const profile = ref(null);
 const profileLoading = ref(false);
 const profileError = ref('');
@@ -57,22 +64,28 @@ let fallback;
 let active = false;
 let liveSequence = 0;
 
-watch(() => auth.token, async (token, _, cleanup) => {
-  profile.value = null;
-  profileLoading.value = Boolean(token);
-  profileError.value = '';
-  if (!token) return;
-  let current = true;
-  cleanup(() => { current = false; });
-  try {
-    const response = await api.get('/user');
-    if (current) profile.value = response.data;
-  } catch {
-    if (current) profileError.value = '周年档案暂时无法读取';
-  } finally {
-    if (current) profileLoading.value = false;
-  }
-}, { immediate: true });
+watch(
+  () => auth.token,
+  async (token, _, cleanup) => {
+    profile.value = null;
+    profileLoading.value = Boolean(token);
+    profileError.value = '';
+    if (!token) return;
+    let current = true;
+    cleanup(() => {
+      current = false;
+    });
+    try {
+      const response = await api.get('/user');
+      if (current) profile.value = response.data;
+    } catch {
+      if (current) profileError.value = '周年档案暂时无法读取';
+    } finally {
+      if (current) profileLoading.value = false;
+    }
+  },
+  { immediate: true },
+);
 
 async function claim() {
   if (claiming.value) return;

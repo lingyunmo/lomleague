@@ -2,9 +2,10 @@
   <n-config-provider :theme="naiveTheme" :theme-overrides="naiveThemeOverrides" :locale="zhCN" :date-locale="dateZhCN">
     <n-dialog-provider>
       <n-message-provider>
-        <div class="app-layout">
+        <div class="app-layout" :class="{ 'anniversary-layout': anniversaryLayout }">
           <a href="#main-content" class="skip-link">跳到主要内容</a>
-          <Navbar />
+          <AnniversaryHeader v-if="anniversaryLayout" />
+          <Navbar v-else />
           <main id="main-content" class="app-main" tabindex="-1">
             <router-view />
           </main>
@@ -27,6 +28,7 @@ import { darkTheme, zhCN, dateZhCN } from 'naive-ui';
 import Navbar from './components/Navbar.vue';
 import Footer from './components/Footer.vue';
 import ThemeSwitcher from './components/ThemeSwitcher.vue';
+import AnniversaryHeader from './anniversary/components/AnniversaryHeader.vue';
 import { useAuthStore } from './stores/authStore.js';
 import { useTheme, naiveThemeOverrides } from './composables/useTheme.js';
 import { SESSION_EXPIRED_EVENT } from './api/session.js';
@@ -35,6 +37,7 @@ const { darkMode } = useTheme();
 const naiveTheme = computed(() => (darkMode.value ? darkTheme : null));
 const authStore = useAuthStore();
 const route = useRoute();
+const anniversaryLayout = computed(() => route.meta.layout === 'anniversary');
 const router = useRouter();
 function handleSessionExpired() {
   authStore.logout();
@@ -74,5 +77,11 @@ onMounted(async () => {
 }
 .app-main > * {
   flex: 1;
+}
+.anniversary-layout {
+  --anniversary-surface: #0f1115;
+  --anniversary-text: #f7f8fa;
+  background: var(--anniversary-surface);
+  color: var(--anniversary-text);
 }
 </style>

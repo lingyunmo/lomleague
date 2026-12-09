@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.30 — 2026-12-09
+
+- Restore the eleventh anniversary's own navigation, original emblem and full-width activity stage. Align rankings, lottery and rewards without the rounded outer panel. Preserve the integrated account and activity services and the shared footer.
+
 ## 2.0.29 — 2026-12-09
 
 - Reorganize the shared footer around the LOM brand, Shanghai address and contact links, with responsive columns and a separate copyright and version row.

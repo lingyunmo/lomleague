@@ -6,8 +6,7 @@
     <div class="content-wrapper">
 
       <div class="header-section">
-        <h2 class="main-title">活动列表 <span class="highlight">Events</span></h2>
-        <p class="subtitle">探索 lom 11周年精彩庆典时刻</p>
+        <h1 class="main-title">活动列表 <span class="highlight" lang="en">Events</span></h1>
       </div>
 
       <div v-if="activities.length === 0" class="empty-state">
@@ -208,7 +207,7 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   font-weight: 800;
   color: #fff;
   letter-spacing: 2px;
-  margin-bottom: 10px;
+  margin: 0;
   text-shadow: 0 4px 20px rgba(0,0,0,0.5); /* 文字发光 */
 }
 
@@ -221,7 +220,17 @@ onUnmounted(() => clearInterval(autoPlayTimer))
   padding-left: 15px;
 }
 
-.subtitle { color: #9ca3af; font-size: 1.2rem; }
+.header-section {
+  animation: anniversary-title-in 450ms ease-out both;
+}
+@keyframes anniversary-title-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-section { animation: none; }
+  .activity-card, .dot { transition: none !important; }
+}
 
 /* 3. 舞台与卡片 */
 .carousel-stage {
@@ -424,9 +433,9 @@ onUnmounted(() => clearInterval(autoPlayTimer))
 
   .activity-card {
     flex-direction: column;
-    width: 320px;
+    width: min(320px, calc(100vw - 40px));
     height: 540px;
-    margin-left: -160px;
+    margin-left: max(-160px, calc(20px - 50vw));
     margin-top: -270px;
   }
 
